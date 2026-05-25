@@ -7,7 +7,6 @@ import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.TypeSpec;
 import io.github.reugn.default4j.annotation.DefaultFactory;
 import io.github.reugn.default4j.annotation.DefaultValue;
-
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.VariableElement;
@@ -15,7 +14,6 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.List;
-
 import static io.github.reugn.default4j.processor.CodeGenUtils.ParameterInfo;
 import static io.github.reugn.default4j.processor.CodeGenUtils.addMethodParameters;
 import static io.github.reugn.default4j.processor.CodeGenUtils.collectParameterInfos;
@@ -86,7 +84,6 @@ final class MethodGenerator {
     }
 
     // ==================== STATIC MODE ====================
-
     /**
      * Generates static overloaded methods for all valid parameter counts.
      *
@@ -119,32 +116,8 @@ final class MethodGenerator {
      * @param errorReporter  for reporting validation errors
      * @return list of generated method specs, empty if validation fails
      */
-    static List<MethodSpec> generateStaticOverloadedMethods(ExecutableElement originalMethod,
-                                                            ClassName originalType,
-                                                            ErrorReporter errorReporter) {
-        List<MethodSpec> overloads = new ArrayList<>();
-        List<ParameterInfo> paramInfos = collectParameterInfos(originalMethod);
-
-        int firstDefaultIndex = findFirstDefaultIndex(paramInfos);
-
-        if (firstDefaultIndex == -1) {
-            overloads.add(generateStaticMethod(originalMethod, paramInfos, paramInfos.size(), originalType));
-            return overloads;
-        }
-
-        if (!ValidationUtils.validateConsecutiveDefaults(originalMethod, paramInfos, firstDefaultIndex, errorReporter)) {
-            return overloads;
-        }
-
-        // Note: Duplicate signature validation is not done here because the generated methods
-        // are in a separate Defaults class, not the original class. Conflicts can only occur
-        // within the generated class itself, which is controlled by the processor.
-
-        for (int numParams = firstDefaultIndex; numParams < paramInfos.size(); numParams++) {
-            overloads.add(generateStaticMethod(originalMethod, paramInfos, numParams, originalType));
-        }
-
-        return overloads;
+    static List<MethodSpec> generateStaticOverloadedMethods(ExecutableElement originalMethod, ClassName originalType, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -165,28 +138,18 @@ final class MethodGenerator {
      * @param originalType      the class containing the method
      * @return the generated method specification
      */
-    private static MethodSpec generateStaticMethod(ExecutableElement originalMethod,
-                                                   List<ParameterInfo> paramInfos,
-                                                   int numProvidedParams,
-                                                   ClassName originalType) {
+    private static MethodSpec generateStaticMethod(ExecutableElement originalMethod, List<ParameterInfo> paramInfos, int numProvidedParams, ClassName originalType) {
         String methodName = originalMethod.getSimpleName().toString();
         TypeMirror returnType = originalMethod.getReturnType();
-
-        MethodSpec.Builder methodBuilder = MethodSpec.methodBuilder(methodName)
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC);
-
+        MethodSpec.Builder methodBuilder = MethodSpec.methodBuilder(methodName).addModifiers(Modifier.PUBLIC, Modifier.STATIC);
         copyMethodAnnotations(originalMethod, methodBuilder);
-
         if (returnType.getKind() != TypeKind.VOID) {
             methodBuilder.returns(TypeName.get(returnType));
         }
-
         methodBuilder.addParameter(originalType, CodeGenUtils.INSTANCE_PARAM);
         addMethodParameters(methodBuilder, paramInfos, numProvidedParams);
-        buildDelegateCall(methodBuilder, originalMethod, paramInfos, numProvidedParams, originalType,
-                CodeGenUtils.INSTANCE_PARAM);
+        buildDelegateCall(methodBuilder, originalMethod, paramInfos, numProvidedParams, originalType, CodeGenUtils.INSTANCE_PARAM);
         copyThrowsDeclarations(originalMethod, methodBuilder);
-
         return methodBuilder.build();
     }
 
@@ -208,21 +171,14 @@ final class MethodGenerator {
      * @param enclosingClass    the class containing the original method
      * @param delegateName      the variable name of the instance to call
      */
-    private static void buildDelegateCall(MethodSpec.Builder methodBuilder,
-                                          ExecutableElement originalMethod,
-                                          List<ParameterInfo> paramInfos,
-                                          int numProvidedParams,
-                                          ClassName enclosingClass,
-                                          String delegateName) {
+    private static void buildDelegateCall(MethodSpec.Builder methodBuilder, ExecutableElement originalMethod, List<ParameterInfo> paramInfos, int numProvidedParams, ClassName enclosingClass, String delegateName) {
         String methodName = originalMethod.getSimpleName().toString();
         TypeMirror returnType = originalMethod.getReturnType();
-
         StringBuilder callBuilder = new StringBuilder();
         if (returnType.getKind() != TypeKind.VOID) {
             callBuilder.append("return ");
         }
         callBuilder.append(delegateName).append(".").append(methodName).append("(");
-
         List<String> args = new ArrayList<>();
         for (int i = 0; i < paramInfos.size(); i++) {
             ParameterInfo info = paramInfos.get(i);
@@ -234,12 +190,10 @@ final class MethodGenerator {
         }
         callBuilder.append(String.join(", ", args));
         callBuilder.append(")");
-
         methodBuilder.addStatement(callBuilder.toString());
     }
 
     // ==================== NAMED MODE ====================
-
     /**
      * Generates a builder class for named parameter method invocation.
      *
@@ -270,38 +224,8 @@ final class MethodGenerator {
      * @param builderType      the fully qualified type of the builder
      * @return the generated builder class specification
      */
-    static TypeSpec generateBuilderClass(ExecutableElement method,
-                                         ClassName originalType,
-                                         String builderClassName,
-                                         ClassName builderType) {
-        String methodName = method.getSimpleName().toString();
-        List<? extends VariableElement> params = method.getParameters();
-
-        // Convert params to FieldInfo list
-        List<BuilderGenerator.FieldInfo> fieldInfos = toFieldInfos(params, originalType);
-
-        // Build fields: instance field + parameter fields
-        List<FieldSpec> fields = new ArrayList<>();
-        fields.add(FieldSpec.builder(originalType, CodeGenUtils.INSTANCE_PARAM, Modifier.PRIVATE, Modifier.FINAL).build());
-        fields.addAll(BuilderGenerator.createFields(fieldInfos));
-
-        // Constructor with instance parameter
-        MethodSpec constructor = BuilderGenerator.createInstanceConstructor(originalType);
-
-        // Fluent setters
-        List<MethodSpec> setters = BuilderGenerator.createSetters(fieldInfos, builderType);
-
-        // Call method (different from build - invokes method on instance)
-        MethodSpec callMethod = createCallMethod(method, fieldInfos);
-
-        return TypeSpec.classBuilder(builderClassName)
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
-                .addFields(fields)
-                .addMethod(constructor)
-                .addMethods(setters)
-                .addMethod(callMethod)
-                .addJavadoc("Builder for {@link $T#$N} with named parameters.\n", originalType, methodName)
-                .build();
+    static TypeSpec generateBuilderClass(ExecutableElement method, ClassName originalType, String builderClassName, ClassName builderType) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -314,21 +238,17 @@ final class MethodGenerator {
      * @param originalType the containing class (for resolving factory references)
      * @return list of field info objects for builder generation
      */
-    private static List<BuilderGenerator.FieldInfo> toFieldInfos(
-            List<? extends VariableElement> params, ClassName originalType) {
+    private static List<BuilderGenerator.FieldInfo> toFieldInfos(List<? extends VariableElement> params, ClassName originalType) {
         List<BuilderGenerator.FieldInfo> fieldInfos = new ArrayList<>();
-
         for (VariableElement param : params) {
             TypeName paramType = TypeName.get(param.asType());
             String paramName = param.getSimpleName().toString();
             DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
             DefaultFactory defaultFactory = param.getAnnotation(DefaultFactory.class);
-
             ParameterInfo info = new ParameterInfo(param, defaultValue, defaultFactory);
             String defaultExpr = info.hasDefault() ? getDefaultExpression(info, originalType) : null;
             fieldInfos.add(new BuilderGenerator.FieldInfo(paramName, paramType, defaultExpr));
         }
-
         return fieldInfos;
     }
 
@@ -356,21 +276,15 @@ final class MethodGenerator {
      * @param fieldInfos the builder field information
      * @return the call method specification
      */
-    private static MethodSpec createCallMethod(ExecutableElement method,
-                                               List<BuilderGenerator.FieldInfo> fieldInfos) {
+    private static MethodSpec createCallMethod(ExecutableElement method, List<BuilderGenerator.FieldInfo> fieldInfos) {
         String methodName = method.getSimpleName().toString();
         TypeMirror returnType = method.getReturnType();
-
-        MethodSpec.Builder callBuilder = MethodSpec.methodBuilder("call")
-                .addModifiers(Modifier.PUBLIC);
-
+        MethodSpec.Builder callBuilder = MethodSpec.methodBuilder("call").addModifiers(Modifier.PUBLIC);
         if (returnType.getKind() != TypeKind.VOID) {
             callBuilder.returns(TypeName.get(returnType));
         }
-
         // Validate required parameters
         BuilderGenerator.addRequiredFieldValidation(callBuilder, fieldInfos, info -> !info.hasDefault());
-
         // Invoke method on instance
         String args = BuilderGenerator.buildArgumentList(fieldInfos);
         if (returnType.getKind() != TypeKind.VOID) {
@@ -378,9 +292,7 @@ final class MethodGenerator {
         } else {
             callBuilder.addStatement("instance.$N($L)", methodName, args);
         }
-
         copyThrowsDeclarations(method, callBuilder);
-
         return callBuilder.build();
     }
 }

@@ -7,7 +7,6 @@ import com.squareup.javapoet.ParameterSpec;
 import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.TypeSpec;
 import io.github.reugn.default4j.annotation.IncludeDefaults;
-
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -115,8 +114,11 @@ import java.util.Map;
 final class IncludeGenerator {
 
     private final ProcessingEnvironment processingEnv;
+
     private final Elements elementUtils;
+
     private final Types typeUtils;
+
     private final ErrorReporter errorReporter;
 
     /**
@@ -134,7 +136,6 @@ final class IncludeGenerator {
     }
 
     // ==================== MAIN ENTRY POINT ====================
-
     /**
      * Processes an {@code @IncludeDefaults} annotation and generates helper classes.
      *
@@ -165,29 +166,10 @@ final class IncludeGenerator {
      * @throws IOException if writing the generated source file fails
      */
     void processIncludeDefaults(TypeElement annotatedElement) throws IOException {
-        IncludeDefaults annotation = annotatedElement.getAnnotation(IncludeDefaults.class);
-        if (annotation == null) return;
-
-        // Get the classes to include (via mirror to handle Class<?> at compile time)
-        List<TypeMirror> includedTypes = getIncludedTypes(annotatedElement);
-
-        // Collect default values from the annotated class
-        Map<String, DefaultSource> defaults = collectDefaults(annotatedElement);
-
-        String packageName = elementUtils.getPackageOf(annotatedElement).getQualifiedName().toString();
-        boolean named = annotation.named();
-        String methodName = annotation.methodName();
-
-        for (TypeMirror typeMirror : includedTypes) {
-            TypeElement includedType = (TypeElement) typeUtils.asElement(typeMirror);
-            if (includedType != null) {
-                generateForIncludedType(includedType, annotatedElement, defaults, packageName, named, methodName);
-            }
-        }
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== DEFAULT COLLECTION ====================
-
     /**
      * Extracts the included types from {@code @IncludeDefaults.value()}.
      *
@@ -258,7 +240,6 @@ final class IncludeGenerator {
      */
     private Map<String, DefaultSource> collectDefaults(TypeElement definingClass) {
         Map<String, DefaultSource> defaults = new HashMap<>();
-
         for (Element enclosed : definingClass.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.FIELD) {
                 VariableElement field = (VariableElement) enclosed;
@@ -266,38 +247,24 @@ final class IncludeGenerator {
                     String fieldName = field.getSimpleName().toString();
                     // Match DEFAULT_xxx or DEFAULT_XXX pattern
                     if (fieldName.toUpperCase(Locale.ROOT).startsWith("DEFAULT_")) {
-                        String componentName = normalizeComponentName(
-                                fieldName.substring("DEFAULT_".length())
-                        );
+                        String componentName = normalizeComponentName(fieldName.substring("DEFAULT_".length()));
                         String className = definingClass.getQualifiedName().toString();
-                        defaults.put(componentName, new DefaultSource(
-                                className + "." + fieldName,
-                                DefaultSourceType.FIELD,
-                                fieldName
-                        ));
+                        defaults.put(componentName, new DefaultSource(className + "." + fieldName, DefaultSourceType.FIELD, fieldName));
                     }
                 }
             } else if (enclosed.getKind() == ElementKind.METHOD) {
                 ExecutableElement method = (ExecutableElement) enclosed;
-                if (method.getModifiers().contains(Modifier.STATIC)
-                        && method.getParameters().isEmpty()) {
+                if (method.getModifiers().contains(Modifier.STATIC) && method.getParameters().isEmpty()) {
                     String methodName = method.getSimpleName().toString();
                     // Match defaultXxx pattern
                     if (methodName.startsWith("default") && methodName.length() > 7) {
-                        String componentName = normalizeComponentName(
-                                methodName.substring("default".length())
-                        );
+                        String componentName = normalizeComponentName(methodName.substring("default".length()));
                         String className = definingClass.getQualifiedName().toString();
-                        defaults.put(componentName, new DefaultSource(
-                                className + "." + methodName + "()",
-                                DefaultSourceType.METHOD,
-                                methodName + "()"
-                        ));
+                        defaults.put(componentName, new DefaultSource(className + "." + methodName + "()", DefaultSourceType.METHOD, methodName + "()"));
                     }
                 }
             }
         }
-
         return defaults;
     }
 
@@ -323,7 +290,6 @@ final class IncludeGenerator {
     }
 
     // ==================== CODE GENERATION ====================
-
     /**
      * Generates the defaults helper class for a single included type.
      *
@@ -361,37 +327,26 @@ final class IncludeGenerator {
      * @param factoryMethodName the name for factory methods (e.g., "create", "of")
      * @throws IOException if writing the generated source file fails
      */
-    private void generateForIncludedType(TypeElement includedType,
-                                         TypeElement definingClass,
-                                         Map<String, DefaultSource> defaults,
-                                         String packageName,
-                                         boolean named,
-                                         String factoryMethodName) throws IOException {
+    private void generateForIncludedType(TypeElement includedType, TypeElement definingClass, Map<String, DefaultSource> defaults, String packageName, boolean named, String factoryMethodName) throws IOException {
         String simpleClassName = includedType.getSimpleName().toString();
         String generatedClassName = simpleClassName + "Defaults";
         ClassName includedTypeName = ClassName.get(includedType);
-
         // Validation 9: Check if included type is interface or abstract
         if (!ValidationUtils.validateIncludedType(includedType, definingClass, errorReporter)) {
             return;
         }
-
         // Validation 4: Check if included class has a public constructor (non-records)
         if (includedType.getKind() != ElementKind.RECORD) {
             if (!hasPublicConstructor(includedType)) {
-                errorReporter.error(definingClass,
-                        includedType.getSimpleName() + " has no public constructor. " +
-                                "@IncludeDefaults requires a public constructor to generate factory methods.");
+                errorReporter.error(definingClass, includedType.getSimpleName() + " has no public constructor. " + "@IncludeDefaults requires a public constructor to generate factory methods.");
                 return;
             }
         }
-
         // Get components/parameters (uses best-matching constructor for classes)
         List<ComponentInfo> components = getComponents(includedType, defaults);
         if (components.isEmpty()) {
             return;
         }
-
         // Match defaults to components and track which defaults are used
         int matchedDefaults = 0;
         java.util.Set<String> matchedDefaultNames = new java.util.HashSet<>();
@@ -404,64 +359,36 @@ final class IncludeGenerator {
                 matchedDefaultNames.add(normalizedName);
             }
         }
-
         // Validation 3: Warn if no defaults are defined
         if (matchedDefaults == 0) {
-            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING,
-                    "No defaults found for " + includedType.getSimpleName() + ". " +
-                            "Define DEFAULT_{component} fields or default{Component}() methods in " +
-                            definingClass.getSimpleName() + ".",
-                    definingClass);
+            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "No defaults found for " + includedType.getSimpleName() + ". " + "Define DEFAULT_{component} fields or default{Component}() methods in " + definingClass.getSimpleName() + ".", definingClass);
         }
-
         // Warn about unused defaults (defined but don't match any constructor parameter)
         for (Map.Entry<String, DefaultSource> entry : defaults.entrySet()) {
             if (!matchedDefaultNames.contains(entry.getKey())) {
-                processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING,
-                        "Default '" + entry.getValue().originalName() + "' does not match any parameter in " +
-                                includedType.getSimpleName() + "'s selected constructor. " +
-                                "Check parameter names or constructor signature.",
-                        definingClass);
+                processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Default '" + entry.getValue().originalName() + "' does not match any parameter in " + includedType.getSimpleName() + "'s selected constructor. " + "Check parameter names or constructor signature.", definingClass);
             }
         }
-
         // Validate consecutive defaults for non-named mode
         if (!named) {
             List<String> componentNames = components.stream().map(c -> c.name).toList();
-            boolean valid = ValidationUtils.validateConsecutiveDefaultsForInclude(
-                    componentNames,
-                    i -> components.get(i).defaultExpression != null,
-                    definingClass,
-                    includedType.getSimpleName().toString(),
-                    errorReporter);
+            boolean valid = ValidationUtils.validateConsecutiveDefaultsForInclude(componentNames, i -> components.get(i).defaultExpression != null, definingClass, includedType.getSimpleName().toString(), errorReporter);
             if (!valid) {
-                return; // Error already reported
+                // Error already reported
+                return;
             }
         }
-
         // Build the Defaults class
-        TypeSpec.Builder classBuilder = TypeSpec.classBuilder(generatedClassName)
-                .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addJavadoc("Generated default helpers for {@link $T}.\n", includedTypeName)
-                .addJavadoc("<p>Generated by default4j from {@link $T}.\n",
-                        ClassName.get(definingClass));
-
+        TypeSpec.Builder classBuilder = TypeSpec.classBuilder(generatedClassName).addModifiers(Modifier.PUBLIC, Modifier.FINAL).addJavadoc("Generated default helpers for {@link $T}.\n", includedTypeName).addJavadoc("<p>Generated by default4j from {@link $T}.\n", ClassName.get(definingClass));
         // Private constructor
-        classBuilder.addMethod(MethodSpec.constructorBuilder()
-                .addModifiers(Modifier.PRIVATE)
-                .build());
-
+        classBuilder.addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build());
         if (named) {
             generateNamedBuilder(classBuilder, components, includedTypeName, factoryMethodName);
         } else {
             generateOverloadedFactories(classBuilder, components, includedTypeName, factoryMethodName);
         }
-
         TypeSpec generatedClass = classBuilder.build();
-        JavaFile javaFile = JavaFile.builder(packageName, generatedClass)
-                .indent("    ")
-                .build();
-
+        JavaFile javaFile = JavaFile.builder(packageName, generatedClass).indent("    ").build();
         javaFile.writeTo(processingEnv.getFiler());
     }
 
@@ -493,30 +420,20 @@ final class IncludeGenerator {
      */
     private List<ComponentInfo> getComponents(TypeElement type, Map<String, DefaultSource> defaults) {
         List<ComponentInfo> components = new ArrayList<>();
-
         if (type.getKind() == ElementKind.RECORD) {
             // For records, use record components
             for (RecordComponentElement comp : type.getRecordComponents()) {
-                components.add(new ComponentInfo(
-                        comp.getSimpleName().toString(),
-                        TypeName.get(comp.asType()),
-                        null
-                ));
+                components.add(new ComponentInfo(comp.getSimpleName().toString(), TypeName.get(comp.asType()), null));
             }
         } else {
             // For classes, find the best matching public constructor
             ExecutableElement bestConstructor = findBestMatchingConstructor(type, defaults);
             if (bestConstructor != null) {
                 for (VariableElement param : bestConstructor.getParameters()) {
-                    components.add(new ComponentInfo(
-                            param.getSimpleName().toString(),
-                            TypeName.get(param.asType()),
-                            null
-                    ));
+                    components.add(new ComponentInfo(param.getSimpleName().toString(), TypeName.get(param.asType()), null));
                 }
             }
         }
-
         return components;
     }
 
@@ -557,7 +474,6 @@ final class IncludeGenerator {
         ExecutableElement best = null;
         int bestScore = -1;
         int bestParamCount = -1;
-
         for (Element enclosed : type.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.CONSTRUCTOR) {
                 ExecutableElement constructor = (ExecutableElement) enclosed;
@@ -571,7 +487,6 @@ final class IncludeGenerator {
                         }
                     }
                     int paramCount = constructor.getParameters().size();
-
                     // Prefer higher score, then more parameters on tie
                     if (score > bestScore || (score == bestScore && paramCount > bestParamCount)) {
                         best = constructor;
@@ -581,7 +496,6 @@ final class IncludeGenerator {
                 }
             }
         }
-
         return best;
     }
 
@@ -639,10 +553,7 @@ final class IncludeGenerator {
      * @param targetType   the {@link ClassName} of the type being constructed
      * @param methodName   the name for all factory methods (e.g., "create")
      */
-    private void generateOverloadedFactories(TypeSpec.Builder classBuilder,
-                                             List<ComponentInfo> components,
-                                             ClassName targetType,
-                                             String methodName) {
+    private void generateOverloadedFactories(TypeSpec.Builder classBuilder, List<ComponentInfo> components, ClassName targetType, String methodName) {
         // Find first component with default
         int firstDefaultIndex = -1;
         for (int i = 0; i < components.size(); i++) {
@@ -651,18 +562,13 @@ final class IncludeGenerator {
                 break;
             }
         }
-
         if (firstDefaultIndex == -1) {
             // No defaults - just generate pass-through
             firstDefaultIndex = components.size();
         }
-
         // Generate overloads from firstDefaultIndex down to required params only
         for (int numProvided = components.size(); numProvided >= firstDefaultIndex; numProvided--) {
-            MethodSpec.Builder methodBuilder = MethodSpec.methodBuilder(methodName)
-                    .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                    .returns(targetType);
-
+            MethodSpec.Builder methodBuilder = MethodSpec.methodBuilder(methodName).addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(targetType);
             // Add parameters up to numProvided
             List<String> args = new ArrayList<>();
             for (int i = 0; i < components.size(); i++) {
@@ -679,7 +585,6 @@ final class IncludeGenerator {
                     }
                 }
             }
-
             methodBuilder.addStatement("return new $T($L)", targetType, String.join(", ", args));
             classBuilder.addMethod(methodBuilder.build());
         }
@@ -721,30 +626,20 @@ final class IncludeGenerator {
      * @param targetType   the {@link ClassName} of the type being constructed
      * @param methodName   the name for the factory method that returns the builder
      */
-    private void generateNamedBuilder(TypeSpec.Builder classBuilder,
-                                      List<ComponentInfo> components,
-                                      ClassName targetType,
-                                      String methodName) {
+    private void generateNamedBuilder(TypeSpec.Builder classBuilder, List<ComponentInfo> components, ClassName targetType, String methodName) {
         // Builder named after the target type, not the factory method
         String builderClassName = targetType.simpleName() + CodeGenUtils.BUILDER_SUFFIX;
         ClassName builderType = ClassName.get("", builderClassName);
-
         // Convert to FieldInfo for shared builder generation
-        List<BuilderGenerator.FieldInfo> fieldInfos = components.stream()
-                .map(c -> new BuilderGenerator.FieldInfo(c.name, c.type, c.defaultExpression))
-                .toList();
-
+        List<BuilderGenerator.FieldInfo> fieldInfos = components.stream().map(c -> new BuilderGenerator.FieldInfo(c.name, c.type, c.defaultExpression)).toList();
         // Use shared builder generator
-        TypeSpec builderClass = BuilderGenerator.createConstructorBuilder(
-                fieldInfos, targetType, builderClassName, builderType);
+        TypeSpec builderClass = BuilderGenerator.createConstructorBuilder(fieldInfos, targetType, builderClassName, builderType);
         classBuilder.addType(builderClass);
-
         // Factory method that returns builder
         classBuilder.addMethod(BuilderGenerator.createBuilderFactoryMethod(methodName, builderType));
     }
 
     // ==================== HELPER CLASSES ====================
-
     /**
      * Indicates the source type of a discovered default value.
      *
@@ -752,13 +647,13 @@ final class IncludeGenerator {
      * which have different expression formats in the generated code.
      */
     private enum DefaultSourceType {
+
         /**
          * A static field following the {@code DEFAULT_{name}} pattern.
          * <p>
          * Generated expression: {@code "ClassName.DEFAULT_NAME"}
          */
         FIELD,
-
         /**
          * A static no-arg method following the {@code default{Name}()} pattern.
          * <p>
@@ -784,6 +679,7 @@ final class IncludeGenerator {
      * </ol>
      */
     private static class ComponentInfo {
+
         /**
          * The parameter/component name (e.g., "host", "port").
          */

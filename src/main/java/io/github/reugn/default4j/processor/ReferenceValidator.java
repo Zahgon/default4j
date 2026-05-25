@@ -77,7 +77,6 @@ final class ReferenceValidator {
     }
 
     // ==================== FIELD VALIDATION ====================
-
     /**
      * Validates a field reference for {@code @DefaultValue(field=...)}.
      *
@@ -130,34 +129,8 @@ final class ReferenceValidator {
      * @return {@code true} if the reference is valid;
      * {@code false} if a validation error was reported
      */
-    static boolean validateFieldReference(String fieldRef, TypeElement enclosingClass,
-                                          Element annotatedElement, TypeMirror expectedType,
-                                          ErrorReporter errorReporter, Types typeUtils,
-                                          Elements elementUtils) {
-        ParsedReference parsed = parseReference(fieldRef, "@DefaultValue(field=...)",
-                "field", annotatedElement, errorReporter);
-        if (parsed == null) {
-            return false;
-        }
-
-        TypeElement targetClass;
-        if (parsed.isExternal()) {
-            if (elementUtils == null) {
-                return true; // Skip validation if no element utils
-            }
-            targetClass = resolveClass(parsed.className(), enclosingClass, elementUtils);
-            if (targetClass == null) {
-                errorReporter.error(annotatedElement,
-                        "Class '" + parsed.className() + "' not found for @DefaultValue(field=\"" + fieldRef + "\"). " +
-                                "Hint: Use the fully qualified class name (e.g., java.lang.Integer.MAX_VALUE).");
-                return false;
-            }
-        } else {
-            targetClass = enclosingClass;
-        }
-
-        return validateFieldInClass(targetClass, parsed.memberName(), expectedType,
-                errorReporter, annotatedElement, typeUtils);
+    static boolean validateFieldReference(String fieldRef, TypeElement enclosingClass, Element annotatedElement, TypeMirror expectedType, ErrorReporter errorReporter, Types typeUtils, Elements elementUtils) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -182,46 +155,35 @@ final class ReferenceValidator {
      * @param typeUtils        type utilities for assignability checks
      * @return {@code true} if the field is valid, {@code false} if an error was reported
      */
-    private static boolean validateFieldInClass(TypeElement targetClass, String fieldName,
-                                                TypeMirror expectedType, ErrorReporter errorReporter,
-                                                Element annotatedElement, Types typeUtils) {
+    private static boolean validateFieldInClass(TypeElement targetClass, String fieldName, TypeMirror expectedType, ErrorReporter errorReporter, Element annotatedElement, Types typeUtils) {
         List<String> staticFields = new ArrayList<>();
-
         for (Element enclosed : targetClass.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.FIELD) {
                 VariableElement field = (VariableElement) enclosed;
                 String name = field.getSimpleName().toString();
-
                 if (field.getModifiers().contains(Modifier.STATIC)) {
                     staticFields.add(name);
                 }
-
                 if (name.equals(fieldName)) {
                     if (!field.getModifiers().contains(Modifier.STATIC)) {
-                        errorReporter.error(annotatedElement,
-                                "Field '" + fieldName + "' in " + targetClass.getSimpleName() + " must be static.");
+                        errorReporter.error(annotatedElement, "Field '" + fieldName + "' in " + targetClass.getSimpleName() + " must be static.");
                         return false;
                     }
-
                     TypeMirror fieldType = field.asType();
                     if (!typeUtils.isAssignable(fieldType, expectedType)) {
-                        errorReporter.error(annotatedElement,
-                                "Field '" + fieldName + "' in " + targetClass.getSimpleName() +
-                                        " has type " + fieldType + " which is not assignable to " + expectedType + ".");
+                        errorReporter.error(annotatedElement, "Field '" + fieldName + "' in " + targetClass.getSimpleName() + " has type " + fieldType + " which is not assignable to " + expectedType + ".");
                         return false;
                     }
                     return true;
                 }
             }
         }
-
         // Field not found - provide helpful error
         reportNotFound("Field", fieldName, targetClass, staticFields, errorReporter, annotatedElement);
         return false;
     }
 
     // ==================== FACTORY METHOD VALIDATION ====================
-
     /**
      * Validates a factory method reference for {@code @DefaultFactory}.
      *
@@ -277,34 +239,8 @@ final class ReferenceValidator {
      * @return {@code true} if the reference is valid;
      * {@code false} if a validation error was reported
      */
-    static boolean validateFactoryMethod(String methodRef, TypeMirror expectedType,
-                                         TypeElement enclosingClass, ErrorReporter errorReporter,
-                                         Element annotatedElement, Types typeUtils,
-                                         Elements elementUtils) {
-        ParsedReference parsed = parseReference(methodRef, "@DefaultFactory",
-                "method", annotatedElement, errorReporter);
-        if (parsed == null) {
-            return false;
-        }
-
-        TypeElement targetClass;
-        if (parsed.isExternal()) {
-            if (elementUtils == null) {
-                return true; // Skip validation if no element utils
-            }
-            targetClass = resolveClass(parsed.className(), enclosingClass, elementUtils);
-            if (targetClass == null) {
-                errorReporter.error(annotatedElement,
-                        "Class '" + parsed.className() + "' not found for @DefaultFactory(\"" + methodRef + "\"). " +
-                                "Hint: Use the fully qualified class name (e.g., java.util.UUID.randomUUID).");
-                return false;
-            }
-        } else {
-            targetClass = enclosingClass;
-        }
-
-        return validateMethodInClass(targetClass, parsed.memberName(), expectedType,
-                errorReporter, annotatedElement, typeUtils);
+    static boolean validateFactoryMethod(String methodRef, TypeMirror expectedType, TypeElement enclosingClass, ErrorReporter errorReporter, Element annotatedElement, Types typeUtils, Elements elementUtils) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -332,61 +268,43 @@ final class ReferenceValidator {
      * @param typeUtils        type utilities for assignability checks
      * @return {@code true} if the method is valid, {@code false} if an error was reported
      */
-    private static boolean validateMethodInClass(TypeElement targetClass, String methodName,
-                                                 TypeMirror expectedType, ErrorReporter errorReporter,
-                                                 Element annotatedElement, Types typeUtils) {
+    private static boolean validateMethodInClass(TypeElement targetClass, String methodName, TypeMirror expectedType, ErrorReporter errorReporter, Element annotatedElement, Types typeUtils) {
         List<String> staticMethods = new ArrayList<>();
-
         for (Element enclosed : targetClass.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.METHOD) {
                 ExecutableElement method = (ExecutableElement) enclosed;
                 String name = method.getSimpleName().toString();
-
                 if (method.getModifiers().contains(Modifier.STATIC) && method.getParameters().isEmpty()) {
                     staticMethods.add(name);
                 }
-
                 if (name.equals(methodName)) {
                     if (!method.getModifiers().contains(Modifier.STATIC)) {
-                        errorReporter.error(annotatedElement,
-                                "Factory method '" + methodName + "' in " + targetClass.getSimpleName() +
-                                        " must be static.");
+                        errorReporter.error(annotatedElement, "Factory method '" + methodName + "' in " + targetClass.getSimpleName() + " must be static.");
                         return false;
                     }
-
                     if (!method.getParameters().isEmpty()) {
-                        errorReporter.error(annotatedElement,
-                                "Factory method '" + methodName + "' in " + targetClass.getSimpleName() +
-                                        " must have no parameters.");
+                        errorReporter.error(annotatedElement, "Factory method '" + methodName + "' in " + targetClass.getSimpleName() + " must have no parameters.");
                         return false;
                     }
-
                     TypeMirror returnType = method.getReturnType();
                     if (returnType.getKind() == TypeKind.VOID) {
-                        errorReporter.error(annotatedElement,
-                                "Factory method '" + methodName + "' in " + targetClass.getSimpleName() +
-                                        " cannot return void.");
+                        errorReporter.error(annotatedElement, "Factory method '" + methodName + "' in " + targetClass.getSimpleName() + " cannot return void.");
                         return false;
                     }
-
                     if (!typeUtils.isAssignable(returnType, expectedType)) {
-                        errorReporter.error(annotatedElement,
-                                "Factory method '" + methodName + "' in " + targetClass.getSimpleName() +
-                                        " returns " + returnType + " which is not assignable to " + expectedType + ".");
+                        errorReporter.error(annotatedElement, "Factory method '" + methodName + "' in " + targetClass.getSimpleName() + " returns " + returnType + " which is not assignable to " + expectedType + ".");
                         return false;
                     }
                     return true;
                 }
             }
         }
-
         // Method not found - provide helpful error
         reportNotFound("Factory method", methodName, targetClass, staticMethods, errorReporter, annotatedElement);
         return false;
     }
 
     // ==================== ERROR REPORTING ====================
-
     /**
      * Reports a "not found" error with typo suggestions or available alternatives.
      *
@@ -412,19 +330,15 @@ final class ReferenceValidator {
      * @param errorReporter    callback for reporting the error
      * @param annotatedElement the element to report the error against
      */
-    private static void reportNotFound(String memberType, String memberName, TypeElement targetClass,
-                                       List<String> candidates, ErrorReporter errorReporter,
-                                       Element annotatedElement) {
+    private static void reportNotFound(String memberType, String memberName, TypeElement targetClass, List<String> candidates, ErrorReporter errorReporter, Element annotatedElement) {
         String suggestion = findSimilar(memberName, candidates);
         StringBuilder message = new StringBuilder();
-        message.append(memberType).append(" '").append(memberName).append("' not found in ")
-                .append(targetClass.getSimpleName()).append(".");
-
+        message.append(memberType).append(" '").append(memberName).append("' not found in ").append(targetClass.getSimpleName()).append(".");
         boolean isMethod = memberType.contains("method");
-
         if (suggestion != null) {
             message.append(" Did you mean '").append(suggestion);
-            if (isMethod) message.append("()");
+            if (isMethod)
+                message.append("()");
             message.append("'?");
         } else if (!candidates.isEmpty()) {
             if (isMethod) {
@@ -442,12 +356,10 @@ final class ReferenceValidator {
                 message.append(" Ensure the field exists and is static.");
             }
         }
-
         errorReporter.error(annotatedElement, message.toString());
     }
 
     // ==================== TYPO DETECTION ====================
-
     /**
      * Finds the most similar string from a list of candidates using Levenshtein distance.
      *
@@ -479,23 +391,7 @@ final class ReferenceValidator {
      * @return the most similar candidate within the threshold, or {@code null} if none qualify
      */
     static String findSimilar(String target, List<String> candidates) {
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        String best = null;
-        int bestDistance = Integer.MAX_VALUE;
-        int threshold = Math.max(2, target.length() / 3);
-
-        for (String candidate : candidates) {
-            int distance = levenshteinDistance(target.toLowerCase(), candidate.toLowerCase());
-            if (distance < bestDistance && distance <= threshold) {
-                bestDistance = distance;
-                best = candidate;
-            }
-        }
-
-        return best;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -525,37 +421,10 @@ final class ReferenceValidator {
      * @see <a href="https://en.wikipedia.org/wiki/Levenshtein_distance">Levenshtein distance (Wikipedia)</a>
      */
     static int levenshteinDistance(String s1, String s2) {
-        int len1 = s1.length();
-        int len2 = s2.length();
-
-        // Early termination if strings are very different in length
-        if (Math.abs(len1 - len2) > Math.max(len1, len2) / 2) {
-            return Math.max(len1, len2);
-        }
-
-        int[] prev = new int[len2 + 1];
-        int[] curr = new int[len2 + 1];
-
-        for (int j = 0; j <= len2; j++) {
-            prev[j] = j;
-        }
-
-        for (int i = 1; i <= len1; i++) {
-            curr[0] = i;
-            for (int j = 1; j <= len2; j++) {
-                int cost = s1.charAt(i - 1) == s2.charAt(j - 1) ? 0 : 1;
-                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
-            }
-            int[] temp = prev;
-            prev = curr;
-            curr = temp;
-        }
-
-        return prev[len2];
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== SHARED INFRASTRUCTURE ====================
-
     /**
      * Parses a reference string into class and member components.
      *
@@ -582,29 +451,21 @@ final class ReferenceValidator {
      * @param errorReporter    callback for errors
      * @return parsed reference, or {@code null} if invalid (error already reported)
      */
-    private static ParsedReference parseReference(String ref, String annotationName,
-                                                  String memberType, Element annotatedElement,
-                                                  ErrorReporter errorReporter) {
+    private static ParsedReference parseReference(String ref, String annotationName, String memberType, Element annotatedElement, ErrorReporter errorReporter) {
         if (ref == null || ref.isEmpty()) {
-            errorReporter.error(annotatedElement,
-                    annotationName + " requires a non-empty " + memberType + " reference.");
+            errorReporter.error(annotatedElement, annotationName + " requires a non-empty " + memberType + " reference.");
             return null;
         }
-
         int lastDot = ref.lastIndexOf('.');
         if (lastDot == -1) {
             return new ParsedReference(null, ref);
         }
-
         String className = ref.substring(0, lastDot);
         String memberName = ref.substring(lastDot + 1);
-
         if (memberName.isEmpty()) {
-            errorReporter.error(annotatedElement,
-                    annotationName + " reference '" + ref + "' has empty " + memberType + " name.");
+            errorReporter.error(annotatedElement, annotationName + " reference '" + ref + "' has empty " + memberType + " name.");
             return null;
         }
-
         return new ParsedReference(className, memberName);
     }
 
@@ -626,24 +487,20 @@ final class ReferenceValidator {
      * @param elementUtils   element utilities for resolution
      * @return the resolved type, or {@code null} if not found
      */
-    private static TypeElement resolveClass(String className, TypeElement enclosingClass,
-                                            Elements elementUtils) {
+    private static TypeElement resolveClass(String className, TypeElement enclosingClass, Elements elementUtils) {
         if (elementUtils == null) {
             return null;
         }
-
         // Try fully qualified first
         TypeElement result = elementUtils.getTypeElement(className);
         if (result != null) {
             return result;
         }
-
         // Try same package
         String pkg = getPackageName(enclosingClass);
         if (!pkg.isEmpty()) {
             result = elementUtils.getTypeElement(pkg + "." + className);
         }
-
         return result;
     }
 
@@ -682,6 +539,7 @@ final class ReferenceValidator {
      * @param memberName the field or method name (always non-null after successful parsing)
      */
     private record ParsedReference(String className, String memberName) {
+
         /**
          * Returns whether this reference targets an external class.
          *
@@ -689,7 +547,7 @@ final class ReferenceValidator {
          * {@code false} for same-class references
          */
         boolean isExternal() {
-            return className != null;
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     }
 }

@@ -2,7 +2,6 @@ package io.github.reugn.default4j.processor;
 
 import io.github.reugn.default4j.annotation.DefaultFactory;
 import io.github.reugn.default4j.annotation.DefaultValue;
-
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -80,7 +79,6 @@ final class ValidationUtils {
     }
 
     // ==================== PARAMETER VALIDATION ====================
-
     /**
      * Validates {@code @DefaultValue} and {@code @DefaultFactory} annotations on method/constructor parameters.
      *
@@ -126,42 +124,8 @@ final class ValidationUtils {
      * @return {@code true} if all parameters pass validation;
      * {@code false} if any errors were reported (processing continues to find all errors)
      */
-    static boolean validateParameterAnnotations(ExecutableElement executable,
-                                                TypeElement enclosingClass,
-                                                ErrorReporter errorReporter,
-                                                Types typeUtils,
-                                                Elements elementUtils) {
-        boolean valid = true;
-
-        for (VariableElement param : executable.getParameters()) {
-            DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
-            DefaultFactory defaultFactory = param.getAnnotation(DefaultFactory.class);
-
-            // Check for duplicate annotations
-            if (defaultValue != null && defaultFactory != null) {
-                errorReporter.error(param,
-                        "Parameter cannot have both @DefaultValue and @DefaultFactory. Use one or the other.");
-                valid = false;
-                continue;
-            }
-
-            // Validate @DefaultValue
-            if (defaultValue != null) {
-                if (!validateDefaultValue(defaultValue, param, enclosingClass, errorReporter, typeUtils, elementUtils)) {
-                    valid = false;
-                }
-            }
-
-            // Validate @DefaultFactory
-            if (defaultFactory != null) {
-                if (!ReferenceValidator.validateFactoryMethod(defaultFactory.value(), param.asType(),
-                        enclosingClass, errorReporter, param, typeUtils, elementUtils)) {
-                    valid = false;
-                }
-            }
-        }
-
-        return valid;
+    static boolean validateParameterAnnotations(ExecutableElement executable, TypeElement enclosingClass, ErrorReporter errorReporter, Types typeUtils, Elements elementUtils) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -183,50 +147,38 @@ final class ValidationUtils {
      * @param elementUtils   element utilities for resolving external references
      * @return {@code true} if valid, {@code false} if an error was reported
      */
-    private static boolean validateDefaultValue(DefaultValue defaultValue, VariableElement param,
-                                                TypeElement enclosingClass, ErrorReporter errorReporter,
-                                                Types typeUtils, Elements elementUtils) {
+    private static boolean validateDefaultValue(DefaultValue defaultValue, VariableElement param, TypeElement enclosingClass, ErrorReporter errorReporter, Types typeUtils, Elements elementUtils) {
         boolean hasField = !defaultValue.field().isEmpty();
         boolean hasValue = !defaultValue.value().isEmpty();
-
         // Mutual exclusivity
         if (hasValue && hasField) {
-            errorReporter.error(param,
-                    "@DefaultValue cannot specify both 'value' and 'field'. Use one or the other.");
+            errorReporter.error(param, "@DefaultValue cannot specify both 'value' and 'field'. Use one or the other.");
             return false;
         }
-
         // Empty value is only valid for String
         if (!hasValue && !hasField) {
             String typeStr = param.asType().toString();
             if (!typeStr.equals("java.lang.String")) {
-                errorReporter.error(param,
-                        "@DefaultValue with empty value is only valid for String type, not " +
-                                LiteralValidator.getSimpleTypeName(typeStr) + ".");
+                errorReporter.error(param, "@DefaultValue with empty value is only valid for String type, not " + LiteralValidator.getSimpleTypeName(typeStr) + ".");
                 return false;
             }
         }
-
         // Validate literal parseability
         if (!hasField && hasValue) {
             if (!LiteralValidator.validateParseable(defaultValue.value(), param.asType(), param, errorReporter)) {
                 return false;
             }
         }
-
         // Validate field reference
         if (hasField) {
-            if (!ReferenceValidator.validateFieldReference(defaultValue.field(), enclosingClass, param,
-                    param.asType(), errorReporter, typeUtils, elementUtils)) {
+            if (!ReferenceValidator.validateFieldReference(defaultValue.field(), enclosingClass, param, param.asType(), errorReporter, typeUtils, elementUtils)) {
                 return false;
             }
         }
-
         return true;
     }
 
     // ==================== RECORD COMPONENT VALIDATION ====================
-
     /**
      * Validates {@code @DefaultValue} and {@code @DefaultFactory} annotations on record components.
      *
@@ -256,42 +208,8 @@ final class ValidationUtils {
      * {@code false} if any errors were reported
      * @see #validateParameterAnnotations
      */
-    static boolean validateRecordComponents(TypeElement recordElement,
-                                            List<? extends Element> components,
-                                            ErrorReporter errorReporter,
-                                            Types typeUtils,
-                                            Elements elementUtils) {
-        boolean valid = true;
-
-        for (Element component : components) {
-            if (component.getKind() == ElementKind.RECORD_COMPONENT) {
-                DefaultValue defaultValue = component.getAnnotation(DefaultValue.class);
-                DefaultFactory defaultFactory = component.getAnnotation(DefaultFactory.class);
-
-                // Check for duplicate annotations
-                if (defaultValue != null && defaultFactory != null) {
-                    errorReporter.error(component,
-                            "Record component cannot have both @DefaultValue and @DefaultFactory. Use one or the other.");
-                    valid = false;
-                    continue;
-                }
-
-                if (defaultValue != null) {
-                    if (!validateRecordDefaultValue(defaultValue, component, recordElement, errorReporter, typeUtils, elementUtils)) {
-                        valid = false;
-                    }
-                }
-
-                if (defaultFactory != null) {
-                    if (!ReferenceValidator.validateFactoryMethod(defaultFactory.value(), component.asType(),
-                            recordElement, errorReporter, component, typeUtils, elementUtils)) {
-                        valid = false;
-                    }
-                }
-            }
-        }
-
-        return valid;
+    static boolean validateRecordComponents(TypeElement recordElement, List<? extends Element> components, ErrorReporter errorReporter, Types typeUtils, Elements elementUtils) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -308,46 +226,34 @@ final class ValidationUtils {
      * @param elementUtils  element utilities for resolving external references
      * @return {@code true} if valid, {@code false} if an error was reported
      */
-    private static boolean validateRecordDefaultValue(DefaultValue defaultValue, Element component,
-                                                      TypeElement recordElement, ErrorReporter errorReporter,
-                                                      Types typeUtils, Elements elementUtils) {
+    private static boolean validateRecordDefaultValue(DefaultValue defaultValue, Element component, TypeElement recordElement, ErrorReporter errorReporter, Types typeUtils, Elements elementUtils) {
         boolean hasField = !defaultValue.field().isEmpty();
         boolean hasValue = !defaultValue.value().isEmpty();
-
         if (hasValue && hasField) {
-            errorReporter.error(component,
-                    "@DefaultValue cannot specify both 'value' and 'field'. Use one or the other.");
+            errorReporter.error(component, "@DefaultValue cannot specify both 'value' and 'field'. Use one or the other.");
             return false;
         }
-
         if (!hasValue && !hasField) {
             String typeStr = component.asType().toString();
             if (!typeStr.equals("java.lang.String")) {
-                errorReporter.error(component,
-                        "@DefaultValue with empty value is only valid for String type, not " +
-                                LiteralValidator.getSimpleTypeName(typeStr) + ".");
+                errorReporter.error(component, "@DefaultValue with empty value is only valid for String type, not " + LiteralValidator.getSimpleTypeName(typeStr) + ".");
                 return false;
             }
         }
-
         if (!hasField && hasValue) {
             if (!LiteralValidator.validateParseable(defaultValue.value(), component.asType(), component, errorReporter)) {
                 return false;
             }
         }
-
         if (hasField) {
-            if (!ReferenceValidator.validateFieldReference(defaultValue.field(), recordElement, component,
-                    component.asType(), errorReporter, typeUtils, elementUtils)) {
+            if (!ReferenceValidator.validateFieldReference(defaultValue.field(), recordElement, component, component.asType(), errorReporter, typeUtils, elementUtils)) {
                 return false;
             }
         }
-
         return true;
     }
 
     // ==================== INCLUDED TYPE VALIDATION ====================
-
     /**
      * Validates that an included type can be instantiated.
      *
@@ -379,27 +285,11 @@ final class ValidationUtils {
      * @return {@code true} if the type is instantiable;
      * {@code false} if it's an interface or abstract class
      */
-    static boolean validateIncludedType(TypeElement includedType, Element definingElement,
-                                        ErrorReporter errorReporter) {
-        if (includedType.getKind() == ElementKind.INTERFACE) {
-            errorReporter.error(definingElement,
-                    "Cannot include interface '" + includedType.getSimpleName() +
-                            "' in @IncludeDefaults. Only concrete classes and records are supported.");
-            return false;
-        }
-
-        if (includedType.getModifiers().contains(Modifier.ABSTRACT)) {
-            errorReporter.error(definingElement,
-                    "Cannot include abstract class '" + includedType.getSimpleName() +
-                            "' in @IncludeDefaults. Only concrete classes and records are supported.");
-            return false;
-        }
-
-        return true;
+    static boolean validateIncludedType(TypeElement includedType, Element definingElement, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== CONSECUTIVE DEFAULTS VALIDATION ====================
-
     /**
      * Validates that default parameters are consecutive (no required params after optional ones).
      *
@@ -430,19 +320,8 @@ final class ValidationUtils {
      * @return {@code true} if all parameters after firstDefaultIndex have defaults;
      * {@code false} if a gap is found
      */
-    static boolean validateConsecutiveDefaults(ExecutableElement executable,
-                                               List<CodeGenUtils.ParameterInfo> paramInfos,
-                                               int firstDefaultIndex,
-                                               ErrorReporter errorReporter) {
-        for (int i = firstDefaultIndex; i < paramInfos.size(); i++) {
-            if (!paramInfos.get(i).hasDefault()) {
-                errorReporter.error(executable.getParameters().get(i),
-                        "Parameter without @DefaultValue/@DefaultFactory found after parameter with default. " +
-                                "All parameters after the first default must also have defaults.");
-                return false;
-            }
-        }
-        return true;
+    static boolean validateConsecutiveDefaults(ExecutableElement executable, List<CodeGenUtils.ParameterInfo> paramInfos, int firstDefaultIndex, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -472,43 +351,11 @@ final class ValidationUtils {
      * @return {@code true} if defaults are consecutive or no defaults exist;
      * {@code false} if non-consecutive defaults are detected
      */
-    static boolean validateConsecutiveDefaultsForInclude(List<String> componentNames,
-                                                         IntPredicate hasDefault,
-                                                         TypeElement definingClass,
-                                                         String includedTypeName,
-                                                         ErrorReporter errorReporter) {
-        int firstDefaultIndex = -1;
-        for (int i = 0; i < componentNames.size(); i++) {
-            if (hasDefault.test(i)) {
-                firstDefaultIndex = i;
-                break;
-            }
-        }
-
-        if (firstDefaultIndex == -1) {
-            return true;
-        }
-
-        List<String> missingDefaults = new ArrayList<>();
-        for (int i = firstDefaultIndex; i < componentNames.size(); i++) {
-            if (!hasDefault.test(i)) {
-                missingDefaults.add(componentNames.get(i));
-            }
-        }
-
-        if (!missingDefaults.isEmpty()) {
-            errorReporter.error(definingClass,
-                    "Non-consecutive defaults for " + includedTypeName + ": " +
-                            "parameters " + missingDefaults + " have no default but appear after parameters with defaults. " +
-                            "Either add defaults for these parameters, or use named=true mode.");
-            return false;
-        }
-
-        return true;
+    static boolean validateConsecutiveDefaultsForInclude(List<String> componentNames, IntPredicate hasDefault, TypeElement definingClass, String includedTypeName, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== VISIBILITY VALIDATION ====================
-
     /**
      * Validates that a method or constructor is not private.
      *
@@ -537,14 +384,6 @@ final class ValidationUtils {
      * {@code false} if it is private (error reported)
      */
     static boolean validateElementVisibility(ExecutableElement executable, ErrorReporter errorReporter) {
-        if (executable.getModifiers().contains(Modifier.PRIVATE)) {
-            String elementType = executable.getKind() == ElementKind.CONSTRUCTOR ? "Constructor" : "Method";
-            errorReporter.error(executable,
-                    elementType + " '" + executable.getSimpleName() + "' is private. " +
-                            "Generated helpers cannot access private elements. " +
-                            "Use package-private, protected, or public visibility.");
-            return false;
-        }
-        return true;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 }

@@ -8,7 +8,6 @@ import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.TypeSpec;
 import io.github.reugn.default4j.annotation.DefaultFactory;
 import io.github.reugn.default4j.annotation.DefaultValue;
-
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
@@ -16,7 +15,6 @@ import javax.lang.model.element.RecordComponentElement;
 import javax.lang.model.element.VariableElement;
 import java.util.ArrayList;
 import java.util.List;
-
 import static io.github.reugn.default4j.processor.CodeGenUtils.ParameterInfo;
 import static io.github.reugn.default4j.processor.CodeGenUtils.collectParameterInfos;
 import static io.github.reugn.default4j.processor.CodeGenUtils.collectRecordParameterInfos;
@@ -90,7 +88,6 @@ final class ConstructorGenerator {
     }
 
     // ==================== STATIC MODE (Factory Methods) ====================
-
     /**
      * Generates overloaded static factory methods for a constructor.
      *
@@ -119,12 +116,8 @@ final class ConstructorGenerator {
      * @param errorReporter callback for reporting validation errors
      * @return list of generated {@link MethodSpec}s; empty if validation fails
      */
-    static List<MethodSpec> generateFactoryMethods(ExecutableElement constructor,
-                                                   ClassName originalType,
-                                                   String methodName,
-                                                   ErrorReporter errorReporter) {
-        List<ParameterInfo> paramInfos = collectParameterInfos(constructor);
-        return generateFactoryMethodsFromParams(constructor, paramInfos, originalType, methodName, errorReporter);
+    static List<MethodSpec> generateFactoryMethods(ExecutableElement constructor, ClassName originalType, String methodName, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -153,13 +146,8 @@ final class ConstructorGenerator {
      * @param errorReporter callback for reporting validation errors
      * @return list of generated {@link MethodSpec}s; empty if validation fails
      */
-    static List<MethodSpec> generateRecordFactoryMethods(ExecutableElement constructor,
-                                                         List<RecordComponentElement> components,
-                                                         ClassName originalType,
-                                                         String methodName,
-                                                         ErrorReporter errorReporter) {
-        List<ParameterInfo> paramInfos = collectRecordParameterInfos(constructor, components);
-        return generateFactoryMethodsFromParams(constructor, paramInfos, originalType, methodName, errorReporter);
+    static List<MethodSpec> generateRecordFactoryMethods(ExecutableElement constructor, List<RecordComponentElement> components, ClassName originalType, String methodName, ErrorReporter errorReporter) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -176,27 +164,19 @@ final class ConstructorGenerator {
      *   <li>Generate one factory for each parameter count from firstDefault to size</li>
      * </ol>
      */
-    private static List<MethodSpec> generateFactoryMethodsFromParams(ExecutableElement constructor,
-                                                                     List<ParameterInfo> paramInfos,
-                                                                     ClassName originalType,
-                                                                     String methodName,
-                                                                     ErrorReporter errorReporter) {
+    private static List<MethodSpec> generateFactoryMethodsFromParams(ExecutableElement constructor, List<ParameterInfo> paramInfos, ClassName originalType, String methodName, ErrorReporter errorReporter) {
         List<MethodSpec> methods = new ArrayList<>();
         int firstDefaultIndex = findFirstDefaultIndex(paramInfos);
-
         if (firstDefaultIndex == -1) {
             methods.add(createFactoryMethod(constructor, paramInfos, paramInfos.size(), originalType, methodName));
             return methods;
         }
-
         if (!ValidationUtils.validateConsecutiveDefaults(constructor, paramInfos, firstDefaultIndex, errorReporter)) {
             return methods;
         }
-
         for (int numParams = firstDefaultIndex; numParams < paramInfos.size(); numParams++) {
             methods.add(createFactoryMethod(constructor, paramInfos, numParams, originalType, methodName));
         }
-
         return methods;
     }
 
@@ -210,37 +190,22 @@ final class ConstructorGenerator {
      * <p>Copies the constructor's {@code throws} declarations to the factory method,
      * ensuring checked exceptions are properly declared.
      */
-    private static MethodSpec createFactoryMethod(ExecutableElement constructor,
-                                                  List<ParameterInfo> paramInfos,
-                                                  int numProvidedParams,
-                                                  ClassName originalType,
-                                                  String methodName) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder(methodName)
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                .returns(originalType);
-
+    private static MethodSpec createFactoryMethod(ExecutableElement constructor, List<ParameterInfo> paramInfos, int numProvidedParams, ClassName originalType, String methodName) {
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(methodName).addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(originalType);
         addFactoryParameters(builder, paramInfos, numProvidedParams);
         addConstructorInvocation(builder, paramInfos, numProvidedParams, originalType);
-
         // Copy checked exceptions from constructor
         copyThrowsDeclarations(constructor, builder);
-
         return builder.build();
     }
 
     /**
      * Adds parameter declarations to a factory method, copying non-default4j annotations.
      */
-    private static void addFactoryParameters(MethodSpec.Builder builder,
-                                             List<ParameterInfo> paramInfos,
-                                             int numProvidedParams) {
+    private static void addFactoryParameters(MethodSpec.Builder builder, List<ParameterInfo> paramInfos, int numProvidedParams) {
         for (int i = 0; i < numProvidedParams; i++) {
             ParameterInfo info = paramInfos.get(i);
-            ParameterSpec.Builder paramBuilder = ParameterSpec.builder(
-                    TypeName.get(info.element().asType()),
-                    info.element().getSimpleName().toString()
-            );
-
+            ParameterSpec.Builder paramBuilder = ParameterSpec.builder(TypeName.get(info.element().asType()), info.element().getSimpleName().toString());
             // Copy annotations except default4j annotations
             for (AnnotationMirror annotation : info.element().getAnnotationMirrors()) {
                 String annotationName = annotation.getAnnotationType().toString();
@@ -248,7 +213,6 @@ final class ConstructorGenerator {
                     paramBuilder.addAnnotation(AnnotationSpec.get(annotation));
                 }
             }
-
             builder.addParameter(paramBuilder.build());
         }
     }
@@ -256,10 +220,7 @@ final class ConstructorGenerator {
     /**
      * Adds the constructor invocation statement to a factory method.
      */
-    private static void addConstructorInvocation(MethodSpec.Builder builder,
-                                                 List<ParameterInfo> paramInfos,
-                                                 int numProvidedParams,
-                                                 ClassName originalType) {
+    private static void addConstructorInvocation(MethodSpec.Builder builder, List<ParameterInfo> paramInfos, int numProvidedParams, ClassName originalType) {
         String args = buildConstructorArgs(paramInfos, numProvidedParams, originalType);
         builder.addStatement("return new $T($L)", originalType, args);
     }
@@ -268,8 +229,7 @@ final class ConstructorGenerator {
      * Builds the argument list for constructor invocation.
      * Provided parameters use their names; omitted parameters use their default expressions.
      */
-    private static String buildConstructorArgs(List<ParameterInfo> paramInfos, int numProvidedParams,
-                                               ClassName originalType) {
+    private static String buildConstructorArgs(List<ParameterInfo> paramInfos, int numProvidedParams, ClassName originalType) {
         List<String> args = new ArrayList<>();
         for (int i = 0; i < paramInfos.size(); i++) {
             ParameterInfo info = paramInfos.get(i);
@@ -283,7 +243,6 @@ final class ConstructorGenerator {
     }
 
     // ==================== NAMED MODE (Builder) ====================
-
     /**
      * Generates a builder class for named parameter construction.
      *
@@ -325,15 +284,8 @@ final class ConstructorGenerator {
      * @param builderType      the {@link ClassName} for the builder (for nested class resolution)
      * @return the generated builder {@link TypeSpec}
      */
-    static TypeSpec generateBuilderClass(ExecutableElement constructor,
-                                         ClassName originalType,
-                                         String builderClassName,
-                                         ClassName builderType) {
-        List<BuilderGenerator.FieldInfo> fieldInfos = toFieldInfos(
-                constructor.getParameters(), originalType);
-
-        return BuilderGenerator.createConstructorBuilder(
-                fieldInfos, originalType, builderClassName, builderType);
+    static TypeSpec generateBuilderClass(ExecutableElement constructor, ClassName originalType, String builderClassName, ClassName builderType) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -358,16 +310,8 @@ final class ConstructorGenerator {
      * @param builderType      the {@link ClassName} for the builder
      * @return the generated builder {@link TypeSpec}
      */
-    static TypeSpec generateRecordBuilderClass(ExecutableElement constructor,
-                                               List<RecordComponentElement> components,
-                                               ClassName originalType,
-                                               String builderClassName,
-                                               ClassName builderType) {
-        List<BuilderGenerator.FieldInfo> fieldInfos = toRecordFieldInfos(
-                constructor.getParameters(), components, originalType);
-
-        return BuilderGenerator.createConstructorBuilder(
-                fieldInfos, originalType, builderClassName, builderType);
+    static TypeSpec generateRecordBuilderClass(ExecutableElement constructor, List<RecordComponentElement> components, ClassName originalType, String builderClassName, ClassName builderType) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -380,22 +324,17 @@ final class ConstructorGenerator {
      * @param originalType the enclosing class (for resolving simple name references)
      * @return list of field info in parameter order
      */
-    private static List<BuilderGenerator.FieldInfo> toFieldInfos(
-            List<? extends VariableElement> params, ClassName originalType) {
+    private static List<BuilderGenerator.FieldInfo> toFieldInfos(List<? extends VariableElement> params, ClassName originalType) {
         List<BuilderGenerator.FieldInfo> fieldInfos = new ArrayList<>();
-
         for (VariableElement param : params) {
             TypeName paramType = TypeName.get(param.asType());
             String paramName = param.getSimpleName().toString();
-
             DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
             DefaultFactory defaultFactory = param.getAnnotation(DefaultFactory.class);
             ParameterInfo info = new ParameterInfo(param, defaultValue, defaultFactory);
-
             String defaultExpr = info.hasDefault() ? getDefaultExpression(info, originalType) : null;
             fieldInfos.add(new BuilderGenerator.FieldInfo(paramName, paramType, defaultExpr));
         }
-
         return fieldInfos;
     }
 
@@ -410,18 +349,13 @@ final class ConstructorGenerator {
      * @param originalType the record class (for resolving simple name references)
      * @return list of field info in parameter order
      */
-    private static List<BuilderGenerator.FieldInfo> toRecordFieldInfos(
-            List<? extends VariableElement> params,
-            List<RecordComponentElement> components,
-            ClassName originalType) {
+    private static List<BuilderGenerator.FieldInfo> toRecordFieldInfos(List<? extends VariableElement> params, List<RecordComponentElement> components, ClassName originalType) {
         List<BuilderGenerator.FieldInfo> fieldInfos = new ArrayList<>();
-
         for (int i = 0; i < params.size(); i++) {
             VariableElement param = params.get(i);
             RecordComponentElement component = components.get(i);
             TypeName paramType = TypeName.get(param.asType());
             String paramName = param.getSimpleName().toString();
-
             // Check both parameter and record component for defaults
             DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
             if (defaultValue == null) {
@@ -431,12 +365,10 @@ final class ConstructorGenerator {
             if (defaultFactory == null) {
                 defaultFactory = component.getAnnotation(DefaultFactory.class);
             }
-
             ParameterInfo info = new ParameterInfo(param, defaultValue, defaultFactory);
             String defaultExpr = info.hasDefault() ? getDefaultExpression(info, originalType) : null;
             fieldInfos.add(new BuilderGenerator.FieldInfo(paramName, paramType, defaultExpr));
         }
-
         return fieldInfos;
     }
 }

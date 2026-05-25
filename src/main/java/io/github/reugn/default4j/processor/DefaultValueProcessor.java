@@ -10,7 +10,6 @@ import io.github.reugn.default4j.annotation.DefaultFactory;
 import io.github.reugn.default4j.annotation.DefaultValue;
 import io.github.reugn.default4j.annotation.IncludeDefaults;
 import io.github.reugn.default4j.annotation.WithDefaults;
-
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.Messager;
 import javax.annotation.processing.ProcessingEnvironment;
@@ -34,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import static io.github.reugn.default4j.processor.CodeGenUtils.capitalize;
 
 /**
@@ -112,16 +110,16 @@ import static io.github.reugn.default4j.processor.CodeGenUtils.capitalize;
  * @see ValidationUtils
  */
 @AutoService(Processor.class)
-@SupportedAnnotationTypes({
-        "io.github.reugn.default4j.annotation.WithDefaults",
-        "io.github.reugn.default4j.annotation.IncludeDefaults"
-})
+@SupportedAnnotationTypes({ "io.github.reugn.default4j.annotation.WithDefaults", "io.github.reugn.default4j.annotation.IncludeDefaults" })
 @SupportedSourceVersion(SourceVersion.RELEASE_17)
 public class DefaultValueProcessor extends AbstractProcessor {
 
     private ErrorReporter errorReporter;
+
     private IncludeGenerator includeGenerator;
+
     private Types typeUtils;
+
     private javax.lang.model.util.Elements elementUtils;
 
     /**
@@ -150,12 +148,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
      */
     @Override
     public synchronized void init(ProcessingEnvironment processingEnv) {
-        super.init(processingEnv);
-        this.errorReporter = (element, message) ->
-                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, message, element);
-        this.includeGenerator = new IncludeGenerator(processingEnv, errorReporter);
-        this.typeUtils = processingEnv.getTypeUtils();
-        this.elementUtils = processingEnv.getElementUtils();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -184,33 +177,10 @@ public class DefaultValueProcessor extends AbstractProcessor {
      */
     @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-        // Process @WithDefaults
-        Map<TypeElement, ClassInfo> classInfoMap = collectAnnotatedElements(roundEnv);
-
-        for (Map.Entry<TypeElement, ClassInfo> entry : classInfoMap.entrySet()) {
-            try {
-                generateDefaultsClass(entry.getValue());
-            } catch (IOException e) {
-                errorReporter.error(entry.getKey(), "Failed to generate defaults class: " + e.getMessage());
-            }
-        }
-
-        // Process @IncludeDefaults
-        for (Element element : roundEnv.getElementsAnnotatedWith(IncludeDefaults.class)) {
-            if (element.getKind() == ElementKind.CLASS || element.getKind() == ElementKind.INTERFACE) {
-                try {
-                    includeGenerator.processIncludeDefaults((TypeElement) element);
-                } catch (IOException e) {
-                    errorReporter.error(element, "Failed to generate included defaults: " + e.getMessage());
-                }
-            }
-        }
-
-        return true;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== COLLECTION ====================
-
     /**
      * Collects all {@code @WithDefaults}-annotated elements and groups them by enclosing class.
      *
@@ -265,87 +235,81 @@ public class DefaultValueProcessor extends AbstractProcessor {
      */
     private Map<TypeElement, ClassInfo> collectAnnotatedElements(RoundEnvironment roundEnv) {
         Map<TypeElement, ClassInfo> classInfoMap = new LinkedHashMap<>();
-
         for (Element element : roundEnv.getElementsAnnotatedWith(WithDefaults.class)) {
-            switch (element.getKind()) {
-                case METHOD -> {
-                    ExecutableElement method = (ExecutableElement) element;
-                    TypeElement enclosingClass = (TypeElement) method.getEnclosingElement();
-                    // Validate annotations
-                    ValidationUtils.validateParameterAnnotations(method, enclosingClass, errorReporter,
-                            typeUtils, elementUtils);
-                    // Validate visibility (error for private)
-                    ValidationUtils.validateElementVisibility(method, errorReporter);
-                    classInfoMap.computeIfAbsent(enclosingClass, ClassInfo::new).addMethod(method);
-                }
-                case CONSTRUCTOR -> {
-                    ExecutableElement constructor = (ExecutableElement) element;
-                    TypeElement enclosingClass = (TypeElement) constructor.getEnclosingElement();
-                    // Validate annotations
-                    ValidationUtils.validateParameterAnnotations(constructor, enclosingClass, errorReporter,
-                            typeUtils, elementUtils);
-                    // Validate visibility (error for private)
-                    ValidationUtils.validateElementVisibility(constructor, errorReporter);
-                    classInfoMap.computeIfAbsent(enclosingClass, ClassInfo::new).addConstructor(constructor);
-                }
-                case CLASS -> {
-                    TypeElement classElement = (TypeElement) element;
-                    WithDefaults classAnnotation = classElement.getAnnotation(WithDefaults.class);
-                    ClassInfo info = classInfoMap.computeIfAbsent(classElement, ClassInfo::new);
-
-                    for (Element enclosed : classElement.getEnclosedElements()) {
-                        if (enclosed.getKind() == ElementKind.CONSTRUCTOR) {
-                            ExecutableElement constructor = (ExecutableElement) enclosed;
-                            // Skip if constructor has its own @WithDefaults (processed separately with its own settings)
-                            if (constructor.getAnnotation(WithDefaults.class) != null) {
-                                continue;
-                            }
-                            if (hasDefaultValueParams(constructor)) {
-                                // Validate annotations
-                                ValidationUtils.validateParameterAnnotations(constructor, classElement, errorReporter,
-                                        typeUtils, elementUtils);
-                                info.addConstructorFromClass(constructor, classAnnotation);
-                            }
-                        } else if (enclosed.getKind() == ElementKind.METHOD) {
-                            ExecutableElement method = (ExecutableElement) enclosed;
-                            // Skip if method has its own @WithDefaults (processed separately with its own settings)
-                            if (method.getAnnotation(WithDefaults.class) != null) {
-                                continue;
-                            }
-                            if (hasDefaultValueParams(method)) {
-                                // Validate annotations
-                                ValidationUtils.validateParameterAnnotations(method, classElement, errorReporter,
-                                        typeUtils, elementUtils);
-                                info.addMethodFromClass(method, classAnnotation);
+            switch(element.getKind()) {
+                case METHOD ->
+                    {
+                        ExecutableElement method = (ExecutableElement) element;
+                        TypeElement enclosingClass = (TypeElement) method.getEnclosingElement();
+                        // Validate annotations
+                        ValidationUtils.validateParameterAnnotations(method, enclosingClass, errorReporter, typeUtils, elementUtils);
+                        // Validate visibility (error for private)
+                        ValidationUtils.validateElementVisibility(method, errorReporter);
+                        classInfoMap.computeIfAbsent(enclosingClass, ClassInfo::new).addMethod(method);
+                    }
+                case CONSTRUCTOR ->
+                    {
+                        ExecutableElement constructor = (ExecutableElement) element;
+                        TypeElement enclosingClass = (TypeElement) constructor.getEnclosingElement();
+                        // Validate annotations
+                        ValidationUtils.validateParameterAnnotations(constructor, enclosingClass, errorReporter, typeUtils, elementUtils);
+                        // Validate visibility (error for private)
+                        ValidationUtils.validateElementVisibility(constructor, errorReporter);
+                        classInfoMap.computeIfAbsent(enclosingClass, ClassInfo::new).addConstructor(constructor);
+                    }
+                case CLASS ->
+                    {
+                        TypeElement classElement = (TypeElement) element;
+                        WithDefaults classAnnotation = classElement.getAnnotation(WithDefaults.class);
+                        ClassInfo info = classInfoMap.computeIfAbsent(classElement, ClassInfo::new);
+                        for (Element enclosed : classElement.getEnclosedElements()) {
+                            if (enclosed.getKind() == ElementKind.CONSTRUCTOR) {
+                                ExecutableElement constructor = (ExecutableElement) enclosed;
+                                // Skip if constructor has its own @WithDefaults (processed separately with its own settings)
+                                if (constructor.getAnnotation(WithDefaults.class) != null) {
+                                    continue;
+                                }
+                                if (hasDefaultValueParams(constructor)) {
+                                    // Validate annotations
+                                    ValidationUtils.validateParameterAnnotations(constructor, classElement, errorReporter, typeUtils, elementUtils);
+                                    info.addConstructorFromClass(constructor, classAnnotation);
+                                }
+                            } else if (enclosed.getKind() == ElementKind.METHOD) {
+                                ExecutableElement method = (ExecutableElement) enclosed;
+                                // Skip if method has its own @WithDefaults (processed separately with its own settings)
+                                if (method.getAnnotation(WithDefaults.class) != null) {
+                                    continue;
+                                }
+                                if (hasDefaultValueParams(method)) {
+                                    // Validate annotations
+                                    ValidationUtils.validateParameterAnnotations(method, classElement, errorReporter, typeUtils, elementUtils);
+                                    info.addMethodFromClass(method, classAnnotation);
+                                }
                             }
                         }
                     }
-                }
-                case RECORD -> {
-                    TypeElement recordElement = (TypeElement) element;
-                    WithDefaults classAnnotation = recordElement.getAnnotation(WithDefaults.class);
-                    ClassInfo info = classInfoMap.computeIfAbsent(recordElement, ClassInfo::new);
-                    info.isRecord = true;
-
-                    // Validate record component annotations
-                    ValidationUtils.validateRecordComponents(recordElement,
-                            recordElement.getEnclosedElements(), errorReporter, typeUtils, elementUtils);
-
-                    // For records, find the canonical constructor
-                    ExecutableElement canonicalConstructor = findCanonicalConstructor(recordElement);
-                    if (canonicalConstructor != null) {
-                        // Check if record components have @DefaultValue
-                        if (hasDefaultValueRecordComponents(recordElement) || hasDefaultValueParams(canonicalConstructor)) {
-                            info.addConstructorFromClass(canonicalConstructor, classAnnotation);
-                            info.recordComponents = getRecordComponents(recordElement);
+                case RECORD ->
+                    {
+                        TypeElement recordElement = (TypeElement) element;
+                        WithDefaults classAnnotation = recordElement.getAnnotation(WithDefaults.class);
+                        ClassInfo info = classInfoMap.computeIfAbsent(recordElement, ClassInfo::new);
+                        info.isRecord = true;
+                        // Validate record component annotations
+                        ValidationUtils.validateRecordComponents(recordElement, recordElement.getEnclosedElements(), errorReporter, typeUtils, elementUtils);
+                        // For records, find the canonical constructor
+                        ExecutableElement canonicalConstructor = findCanonicalConstructor(recordElement);
+                        if (canonicalConstructor != null) {
+                            // Check if record components have @DefaultValue
+                            if (hasDefaultValueRecordComponents(recordElement) || hasDefaultValueParams(canonicalConstructor)) {
+                                info.addConstructorFromClass(canonicalConstructor, classAnnotation);
+                                info.recordComponents = getRecordComponents(recordElement);
+                            }
                         }
                     }
-                }
-                default -> errorReporter.error(element,
-                        "@WithDefaults can only be applied to methods, constructors, classes, or records");
+                default ->
+                    errorReporter.error(element, "@WithDefaults can only be applied to methods, constructors, classes, or records");
             }
         }
-
         return classInfoMap;
     }
 
@@ -360,8 +324,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
      */
     private boolean hasDefaultValueParams(ExecutableElement executable) {
         for (VariableElement param : executable.getParameters()) {
-            if (param.getAnnotation(DefaultValue.class) != null ||
-                    param.getAnnotation(DefaultFactory.class) != null) {
+            if (param.getAnnotation(DefaultValue.class) != null || param.getAnnotation(DefaultFactory.class) != null) {
                 return true;
             }
         }
@@ -389,8 +352,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
     private boolean hasDefaultValueRecordComponents(TypeElement recordElement) {
         for (Element enclosed : recordElement.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.RECORD_COMPONENT) {
-                if (enclosed.getAnnotation(DefaultValue.class) != null ||
-                        enclosed.getAnnotation(DefaultFactory.class) != null) {
+                if (enclosed.getAnnotation(DefaultValue.class) != null || enclosed.getAnnotation(DefaultFactory.class) != null) {
                     return true;
                 }
             }
@@ -431,12 +393,10 @@ public class DefaultValueProcessor extends AbstractProcessor {
     private ExecutableElement findCanonicalConstructor(TypeElement recordElement) {
         List<RecordComponentElement> components = getRecordComponents(recordElement);
         int componentCount = components.size();
-
         for (Element enclosed : recordElement.getEnclosedElements()) {
             if (enclosed.getKind() == ElementKind.CONSTRUCTOR) {
                 ExecutableElement constructor = (ExecutableElement) enclosed;
                 List<? extends VariableElement> params = constructor.getParameters();
-
                 // Canonical constructor has same number of params as components
                 if (params.size() == componentCount) {
                     boolean matches = true;
@@ -480,7 +440,6 @@ public class DefaultValueProcessor extends AbstractProcessor {
     }
 
     // ==================== GENERATION ====================
-
     /**
      * Generates the {@code {ClassName}Defaults} utility class for a collected class.
      *
@@ -521,46 +480,24 @@ public class DefaultValueProcessor extends AbstractProcessor {
         String packageName = getPackageName(originalClass);
         String originalClassName = originalClass.getSimpleName().toString();
         String generatedClassName = originalClassName + "Defaults";
-
         ClassName originalType = ClassName.get(packageName, originalClassName);
         ClassName generatedType = ClassName.get(packageName, generatedClassName);
-
         List<MethodSpec> methods = new ArrayList<>();
         List<TypeSpec> innerClasses = new ArrayList<>();
-
         // Check for builder name conflicts before generating
         if (!validateBuilderNameConflicts(info)) {
-            return; // Error already reported
+            // Error already reported
+            return;
         }
-
         // Private constructor
-        methods.add(MethodSpec.constructorBuilder()
-                .addModifiers(Modifier.PRIVATE)
-                .addStatement("throw new $T($S)", UnsupportedOperationException.class, "Utility class")
-                .build());
-
+        methods.add(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).addStatement("throw new $T($S)", UnsupportedOperationException.class, "Utility class").build());
         // Generate method helpers
         generateMethodHelpers(info, originalType, generatedType, methods, innerClasses);
-
         // Generate constructor helpers
         generateConstructorHelpers(info, originalType, generatedType, methods, innerClasses);
-
         // Build the class
-        TypeSpec generatedClass = TypeSpec.classBuilder(generatedClassName)
-                .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addMethods(methods)
-                .addTypes(innerClasses)
-                .addAnnotation(AnnotationSpec.builder(ClassName.get("javax.annotation.processing", "Generated"))
-                        .addMember("value", "$S", DefaultValueProcessor.class.getCanonicalName())
-                        .build())
-                .addJavadoc("Default parameter helpers for {@link $T}.\n", originalType)
-                .addJavadoc("<p>Generated by default4j annotation processor.\n")
-                .build();
-
-        JavaFile.builder(packageName, generatedClass)
-                .addFileComment("Generated by default4j annotation processor. Do not modify.")
-                .build()
-                .writeTo(processingEnv.getFiler());
+        TypeSpec generatedClass = TypeSpec.classBuilder(generatedClassName).addModifiers(Modifier.PUBLIC, Modifier.FINAL).addMethods(methods).addTypes(innerClasses).addAnnotation(AnnotationSpec.builder(ClassName.get("javax.annotation.processing", "Generated")).addMember("value", "$S", DefaultValueProcessor.class.getCanonicalName()).build()).addJavadoc("Default parameter helpers for {@link $T}.\n", originalType).addJavadoc("<p>Generated by default4j annotation processor.\n").build();
+        JavaFile.builder(packageName, generatedClass).addFileComment("Generated by default4j annotation processor. Do not modify.").build().writeTo(processingEnv.getFiler());
     }
 
     /**
@@ -598,31 +535,23 @@ public class DefaultValueProcessor extends AbstractProcessor {
     private boolean validateBuilderNameConflicts(ClassInfo info) {
         String className = info.classElement.getSimpleName().toString();
         String constructorBuilderName = className + CodeGenUtils.BUILDER_SUFFIX;
-
         // Check if any constructor uses named mode
-        boolean hasNamedConstructor = info.constructors.stream()
-                .anyMatch(ConstructorInfo::named);
-
+        boolean hasNamedConstructor = info.constructors.stream().anyMatch(ConstructorInfo::named);
         if (!hasNamedConstructor) {
-            return true; // No conflict possible without named constructor
+            // No conflict possible without named constructor
+            return true;
         }
-
         // Check if any named method would generate the same builder name
         for (MethodInfo methodInfo : info.methods) {
             if (methodInfo.named()) {
                 String methodName = methodInfo.method().getSimpleName().toString();
                 String methodBuilderName = capitalize(methodName) + CodeGenUtils.BUILDER_SUFFIX;
-
                 if (constructorBuilderName.equals(methodBuilderName)) {
-                    errorReporter.error(methodInfo.method(),
-                            "Builder name conflict: method '" + methodName + "' would generate '" +
-                                    methodBuilderName + "' which conflicts with the constructor builder. " +
-                                    "Consider renaming the method or using named=false for one of them.");
+                    errorReporter.error(methodInfo.method(), "Builder name conflict: method '" + methodName + "' would generate '" + methodBuilderName + "' which conflicts with the constructor builder. " + "Consider renaming the method or using named=false for one of them.");
                     return false;
                 }
             }
         }
-
         return true;
     }
 
@@ -664,25 +593,15 @@ public class DefaultValueProcessor extends AbstractProcessor {
      * @param methods       accumulator list for generated method specs
      * @param innerClasses  accumulator list for generated builder type specs
      */
-    private void generateMethodHelpers(ClassInfo info, ClassName originalType, ClassName generatedType,
-                                       List<MethodSpec> methods, List<TypeSpec> innerClasses) {
+    private void generateMethodHelpers(ClassInfo info, ClassName originalType, ClassName generatedType, List<MethodSpec> methods, List<TypeSpec> innerClasses) {
         for (MethodInfo methodInfo : info.methods) {
             ExecutableElement method = methodInfo.method();
-
             if (methodInfo.named()) {
                 String methodName = method.getSimpleName().toString();
                 String builderClassName = capitalize(methodName) + CodeGenUtils.BUILDER_SUFFIX;
                 ClassName builderType = generatedType.nestedClass(builderClassName);
-
                 innerClasses.add(MethodGenerator.generateBuilderClass(method, originalType, builderClassName, builderType));
-
-                methods.add(MethodSpec.methodBuilder(methodName)
-                        .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                        .returns(builderType)
-                        .addParameter(originalType, CodeGenUtils.INSTANCE_PARAM)
-                        .addStatement("return new $T(instance)", builderType)
-                        .addJavadoc("Creates a builder for {@link $T#$N} with named parameters.\n", originalType, methodName)
-                        .build());
+                methods.add(MethodSpec.methodBuilder(methodName).addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(builderType).addParameter(originalType, CodeGenUtils.INSTANCE_PARAM).addStatement("return new $T(instance)", builderType).addJavadoc("Creates a builder for {@link $T#$N} with named parameters.\n", originalType, methodName).build());
             } else {
                 methods.addAll(MethodGenerator.generateStaticOverloadedMethods(method, originalType, errorReporter));
             }
@@ -735,38 +654,25 @@ public class DefaultValueProcessor extends AbstractProcessor {
      * @param methods       accumulator list for generated factory method specs
      * @param innerClasses  accumulator list for generated builder type specs
      */
-    private void generateConstructorHelpers(ClassInfo info, ClassName originalType, ClassName generatedType,
-                                            List<MethodSpec> methods, List<TypeSpec> innerClasses) {
+    private void generateConstructorHelpers(ClassInfo info, ClassName originalType, ClassName generatedType, List<MethodSpec> methods, List<TypeSpec> innerClasses) {
         for (ConstructorInfo ctorInfo : info.constructors) {
             ExecutableElement constructor = ctorInfo.constructor();
             String factoryMethodName = ctorInfo.methodName();
-
             if (ctorInfo.named()) {
                 // Builder named after the class being built, not the factory method
                 String builderClassName = info.classElement.getSimpleName().toString() + CodeGenUtils.BUILDER_SUFFIX;
                 ClassName builderType = generatedType.nestedClass(builderClassName);
-
                 if (info.isRecord && info.recordComponents != null) {
-                    innerClasses.add(ConstructorGenerator.generateRecordBuilderClass(
-                            constructor, info.recordComponents, originalType, builderClassName, builderType));
+                    innerClasses.add(ConstructorGenerator.generateRecordBuilderClass(constructor, info.recordComponents, originalType, builderClassName, builderType));
                 } else {
-                    innerClasses.add(ConstructorGenerator.generateBuilderClass(
-                            constructor, originalType, builderClassName, builderType));
+                    innerClasses.add(ConstructorGenerator.generateBuilderClass(constructor, originalType, builderClassName, builderType));
                 }
-
-                methods.add(MethodSpec.methodBuilder(factoryMethodName)
-                        .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                        .returns(builderType)
-                        .addStatement("return new $T()", builderType)
-                        .addJavadoc("Creates a builder for {@link $T} with named parameters.\n", originalType)
-                        .build());
+                methods.add(MethodSpec.methodBuilder(factoryMethodName).addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(builderType).addStatement("return new $T()", builderType).addJavadoc("Creates a builder for {@link $T} with named parameters.\n", originalType).build());
             } else {
                 if (info.isRecord && info.recordComponents != null) {
-                    methods.addAll(ConstructorGenerator.generateRecordFactoryMethods(
-                            constructor, info.recordComponents, originalType, factoryMethodName, errorReporter));
+                    methods.addAll(ConstructorGenerator.generateRecordFactoryMethods(constructor, info.recordComponents, originalType, factoryMethodName, errorReporter));
                 } else {
-                    methods.addAll(ConstructorGenerator.generateFactoryMethods(
-                            constructor, originalType, factoryMethodName, errorReporter));
+                    methods.addAll(ConstructorGenerator.generateFactoryMethods(constructor, originalType, factoryMethodName, errorReporter));
                 }
             }
         }
@@ -786,7 +692,6 @@ public class DefaultValueProcessor extends AbstractProcessor {
     }
 
     // ==================== HELPER CLASSES ====================
-
     /**
      * Immutable record holding constructor information and its generation settings.
      *
@@ -824,6 +729,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
      * <p>A single {@code ClassInfo} results in a single generated {@code {ClassName}Defaults} class.
      */
     private static class ClassInfo {
+
         /**
          * The source class being processed.
          */
@@ -866,8 +772,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
          * @param method the directly-annotated method
          */
         void addMethod(ExecutableElement method) {
-            WithDefaults annotation = method.getAnnotation(WithDefaults.class);
-            methods.add(new MethodInfo(method, annotation.named()));
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
 
         /**
@@ -880,7 +785,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
          * @param classAnnotation the class-level {@code @WithDefaults} annotation
          */
         void addMethodFromClass(ExecutableElement method, WithDefaults classAnnotation) {
-            methods.add(new MethodInfo(method, classAnnotation.named()));
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
 
         /**
@@ -891,8 +796,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
          * @param constructor the directly-annotated constructor
          */
         void addConstructor(ExecutableElement constructor) {
-            WithDefaults annotation = constructor.getAnnotation(WithDefaults.class);
-            constructors.add(new ConstructorInfo(constructor, annotation.methodName(), annotation.named()));
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
 
         /**
@@ -905,7 +809,7 @@ public class DefaultValueProcessor extends AbstractProcessor {
          * @param classAnnotation the class-level {@code @WithDefaults} annotation
          */
         void addConstructorFromClass(ExecutableElement constructor, WithDefaults classAnnotation) {
-            constructors.add(new ConstructorInfo(constructor, classAnnotation.methodName(), classAnnotation.named()));
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     }
 }

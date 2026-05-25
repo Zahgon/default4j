@@ -7,7 +7,6 @@ import com.squareup.javapoet.ParameterSpec;
 import com.squareup.javapoet.TypeName;
 import io.github.reugn.default4j.annotation.DefaultFactory;
 import io.github.reugn.default4j.annotation.DefaultValue;
-
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.RecordComponentElement;
@@ -81,7 +80,6 @@ final class CodeGenUtils {
     }
 
     // ==================== PARAMETER COLLECTION ====================
-
     /**
      * Collects parameter information from a method or constructor.
      *
@@ -99,13 +97,7 @@ final class CodeGenUtils {
      * @return list of {@link ParameterInfo}, one per parameter, in declaration order
      */
     static List<ParameterInfo> collectParameterInfos(ExecutableElement executable) {
-        List<ParameterInfo> paramInfos = new ArrayList<>();
-        for (VariableElement param : executable.getParameters()) {
-            DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
-            DefaultFactory defaultFactory = param.getAnnotation(DefaultFactory.class);
-            paramInfos.add(new ParameterInfo(param, defaultValue, defaultFactory));
-        }
-        return paramInfos;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -136,32 +128,11 @@ final class CodeGenUtils {
      * @param components  the record component elements (same order as constructor params)
      * @return list of {@link ParameterInfo} with merged annotations
      */
-    static List<ParameterInfo> collectRecordParameterInfos(ExecutableElement constructor,
-                                                           List<RecordComponentElement> components) {
-        List<ParameterInfo> paramInfos = new ArrayList<>();
-        List<? extends VariableElement> params = constructor.getParameters();
-
-        for (int i = 0; i < params.size(); i++) {
-            VariableElement param = params.get(i);
-            RecordComponentElement component = components.get(i);
-
-            // Check parameter first, then record component
-            DefaultValue defaultValue = param.getAnnotation(DefaultValue.class);
-            if (defaultValue == null) {
-                defaultValue = component.getAnnotation(DefaultValue.class);
-            }
-            DefaultFactory defaultFactory = param.getAnnotation(DefaultFactory.class);
-            if (defaultFactory == null) {
-                defaultFactory = component.getAnnotation(DefaultFactory.class);
-            }
-
-            paramInfos.add(new ParameterInfo(param, defaultValue, defaultFactory));
-        }
-        return paramInfos;
+    static List<ParameterInfo> collectRecordParameterInfos(ExecutableElement constructor, List<RecordComponentElement> components) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== DEFAULT INDEX ====================
-
     /**
      * Finds the index of the first parameter with a default value.
      *
@@ -179,16 +150,10 @@ final class CodeGenUtils {
      * @return index of first defaulted parameter (0-based), or {@code -1} if no defaults
      */
     static int findFirstDefaultIndex(List<ParameterInfo> paramInfos) {
-        for (int i = 0; i < paramInfos.size(); i++) {
-            if (paramInfos.get(i).hasDefault()) {
-                return i;
-            }
-        }
-        return -1;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== ANNOTATION HANDLING ====================
-
     /**
      * Copies method annotations to a generated method, excluding default4j annotations.
      *
@@ -208,12 +173,7 @@ final class CodeGenUtils {
      * @param methodBuilder  the JavaPoet {@link MethodSpec.Builder} to add annotations to
      */
     static void copyMethodAnnotations(ExecutableElement originalMethod, MethodSpec.Builder methodBuilder) {
-        for (AnnotationMirror annotation : originalMethod.getAnnotationMirrors()) {
-            String annotationName = annotation.getAnnotationType().toString();
-            if (!isDefault4jAnnotation(annotationName)) {
-                methodBuilder.addAnnotation(AnnotationSpec.get(annotation));
-            }
-        }
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -235,24 +195,8 @@ final class CodeGenUtils {
      * @param paramInfos        the source parameter information
      * @param numProvidedParams number of leading parameters to include (0 to all)
      */
-    static void addMethodParameters(MethodSpec.Builder methodBuilder, List<ParameterInfo> paramInfos,
-                                    int numProvidedParams) {
-        for (int i = 0; i < numProvidedParams; i++) {
-            ParameterInfo info = paramInfos.get(i);
-            ParameterSpec.Builder paramBuilder = ParameterSpec.builder(
-                    TypeName.get(info.element().asType()),
-                    info.element().getSimpleName().toString()
-            );
-
-            for (AnnotationMirror annotation : info.element().getAnnotationMirrors()) {
-                String annotationName = annotation.getAnnotationType().toString();
-                if (!isDefault4jAnnotation(annotationName)) {
-                    paramBuilder.addAnnotation(AnnotationSpec.get(annotation));
-                }
-            }
-
-            methodBuilder.addParameter(paramBuilder.build());
-        }
+    static void addMethodParameters(MethodSpec.Builder methodBuilder, List<ParameterInfo> paramInfos, int numProvidedParams) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -276,13 +220,10 @@ final class CodeGenUtils {
      * @param methodBuilder  the JavaPoet {@link MethodSpec.Builder} to add exceptions to
      */
     static void copyThrowsDeclarations(ExecutableElement originalMethod, MethodSpec.Builder methodBuilder) {
-        for (TypeMirror thrown : originalMethod.getThrownTypes()) {
-            methodBuilder.addException(TypeName.get(thrown));
-        }
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== DEFAULT EXPRESSIONS ====================
-
     /**
      * Gets the Java expression for a parameter's default value.
      *
@@ -317,25 +258,7 @@ final class CodeGenUtils {
      * @throws IllegalStateException if no default annotation is present
      */
     static String getDefaultExpression(ParameterInfo info, ClassName enclosingClass) {
-        if (info.defaultValue() != null) {
-            DefaultValue dv = info.defaultValue();
-
-            // Check if it's a field reference
-            if (!dv.field().isEmpty()) {
-                return resolveReference(dv.field(), enclosingClass);
-            }
-
-            // It's a literal value
-            return convertDefaultValue(dv.value(), info.element().asType());
-        }
-
-        if (info.defaultFactory() != null) {
-            // Factory method call
-            String ref = info.defaultFactory().value();
-            return resolveReference(ref, enclosingClass) + "()";
-        }
-
-        throw new IllegalStateException("No default annotation found for parameter: " + info.element().getSimpleName());
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -358,7 +281,6 @@ final class CodeGenUtils {
     }
 
     // ==================== TYPE CONVERSION ====================
-
     /**
      * Converts a string default value to the appropriate Java literal expression.
      * <p>
@@ -380,50 +302,10 @@ final class CodeGenUtils {
      * @throws IllegalStateException if value is null or empty for non-String types
      */
     static String convertDefaultValue(String value, TypeMirror type) {
-        String typeStr = type.toString();
-
-        if (value == null) {
-            throw new IllegalStateException("@DefaultValue value cannot be null");
-        }
-
-        // Handle empty string - valid for String type
-        if (value.isEmpty()) {
-            if (typeStr.equals("java.lang.String")) {
-                return "\"\"";
-            }
-            throw new IllegalStateException("@DefaultValue with empty value is only valid for String type");
-        }
-
-        if ("null".equals(value)) {
-            return "null";
-        }
-
-        return switch (typeStr) {
-            case "int", "java.lang.Integer" -> value;
-            case "long", "java.lang.Long" -> value.endsWith("L") || value.endsWith("l") ? value : value + "L";
-            case "double", "java.lang.Double" -> {
-                if (value.endsWith("D") || value.endsWith("d")) {
-                    yield value;
-                }
-                yield value.contains(".") ? value : value + ".0";
-            }
-            case "float", "java.lang.Float" -> value.endsWith("F") || value.endsWith("f") ? value : value + "F";
-            case "boolean", "java.lang.Boolean" -> value;
-            case "byte", "java.lang.Byte" -> "(byte) " + value;
-            case "short", "java.lang.Short" -> "(short) " + value;
-            case "char", "java.lang.Character" -> {
-                if (value.length() == 1) {
-                    yield "'" + escapeChar(value.charAt(0)) + "'";
-                }
-                yield value;
-            }
-            case "java.lang.String" -> "\"" + escapeString(value) + "\"";
-            default -> value;
-        };
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     // ==================== STRING UTILITIES ====================
-
     /**
      * Escapes special characters in a string for use in a Java string literal.
      * <p>
@@ -433,11 +315,7 @@ final class CodeGenUtils {
      * @return the escaped string (without surrounding quotes)
      */
     static String escapeString(String s) {
-        StringBuilder sb = new StringBuilder();
-        for (char c : s.toCharArray()) {
-            sb.append(escapeChar(c));
-        }
-        return sb.toString();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -447,15 +325,7 @@ final class CodeGenUtils {
      * @return the escaped representation (e.g., '\n' → "\\n")
      */
     static String escapeChar(char c) {
-        return switch (c) {
-            case '\n' -> "\\n";
-            case '\r' -> "\\r";
-            case '\t' -> "\\t";
-            case '\\' -> "\\\\";
-            case '"' -> "\\\"";
-            case '\'' -> "\\'";
-            default -> String.valueOf(c);
-        };
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -467,8 +337,7 @@ final class CodeGenUtils {
      * @return the string with first letter uppercase, or unchanged if null/empty
      */
     static String capitalize(String str) {
-        if (str == null || str.isEmpty()) return str;
-        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -480,13 +349,10 @@ final class CodeGenUtils {
      * @return true if it's a default4j annotation that should be excluded
      */
     private static boolean isDefault4jAnnotation(String annotationName) {
-        return annotationName.contains("DefaultValue")
-                || annotationName.contains("DefaultFactory")
-                || annotationName.contains("WithDefaults");
+        return annotationName.contains("DefaultValue") || annotationName.contains("DefaultFactory") || annotationName.contains("WithDefaults");
     }
 
     // ==================== PARAMETER INFO ====================
-
     /**
      * Immutable record bundling a parameter element with its default annotations.
      *
@@ -508,6 +374,7 @@ final class CodeGenUtils {
      * @param defaultFactory the {@code @DefaultFactory} annotation, or {@code null} if absent
      */
     record ParameterInfo(VariableElement element, DefaultValue defaultValue, DefaultFactory defaultFactory) {
+
         /**
          * Checks if this parameter has a usable default value.
          *
@@ -525,13 +392,7 @@ final class CodeGenUtils {
          * @return {@code true} if a default expression can be generated for this parameter
          */
         boolean hasDefault() {
-            if (defaultFactory != null) {
-                return true;
-            }
-            if (defaultValue != null) {
-                return !defaultValue.value().isEmpty() || !defaultValue.field().isEmpty();
-            }
-            return false;
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     }
 }

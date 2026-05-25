@@ -5,7 +5,6 @@ import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.TypeSpec;
-
 import javax.lang.model.element.Modifier;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,17 +78,7 @@ final class BuilderGenerator {
      * @return list of JavaPoet {@link FieldSpec} objects for the builder
      */
     static List<FieldSpec> createFields(List<FieldInfo> fieldInfos) {
-        List<FieldSpec> fields = new ArrayList<>();
-
-        for (FieldInfo info : fieldInfos) {
-            FieldSpec.Builder fieldBuilder = FieldSpec.builder(info.type, info.name, Modifier.PRIVATE);
-            if (info.hasDefault()) {
-                fieldBuilder.initializer(info.defaultExpression);
-            }
-            fields.add(fieldBuilder.build());
-        }
-
-        return fields;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -111,19 +100,7 @@ final class BuilderGenerator {
      * @return list of JavaPoet {@link MethodSpec} objects for the setters
      */
     static List<MethodSpec> createSetters(List<FieldInfo> fieldInfos, ClassName builderType) {
-        List<MethodSpec> setters = new ArrayList<>();
-
-        for (FieldInfo info : fieldInfos) {
-            setters.add(MethodSpec.methodBuilder(info.name)
-                    .addModifiers(Modifier.PUBLIC)
-                    .returns(builderType)
-                    .addParameter(info.type, info.name)
-                    .addStatement("this.$N = $N", info.name, info.name)
-                    .addStatement("return this")
-                    .build());
-        }
-
-        return setters;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -135,9 +112,7 @@ final class BuilderGenerator {
      * @return JavaPoet {@link MethodSpec} for a private parameterless constructor
      */
     static MethodSpec createPrivateConstructor() {
-        return MethodSpec.constructorBuilder()
-                .addModifiers(Modifier.PRIVATE)
-                .build();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -157,10 +132,7 @@ final class BuilderGenerator {
      * @return JavaPoet {@link MethodSpec} for the constructor
      */
     static MethodSpec createInstanceConstructor(ClassName instanceType) {
-        return MethodSpec.constructorBuilder()
-                .addParameter(instanceType, CodeGenUtils.INSTANCE_PARAM)
-                .addStatement("this.instance = instance")
-                .build();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -186,17 +158,8 @@ final class BuilderGenerator {
      * @param fieldInfos list of field information
      * @param isRequired predicate returning {@code true} for fields that require validation
      */
-    static void addRequiredFieldValidation(MethodSpec.Builder builder,
-                                           List<FieldInfo> fieldInfos,
-                                           Predicate<FieldInfo> isRequired) {
-        for (FieldInfo info : fieldInfos) {
-            if (isRequired.test(info) && !info.type.isPrimitive()) {
-                builder.beginControlFlow("if (this.$N == null)", info.name)
-                        .addStatement("throw new $T($S)", IllegalStateException.class,
-                                "Required parameter '" + info.name + "' was not set")
-                        .endControlFlow();
-            }
-        }
+    static void addRequiredFieldValidation(MethodSpec.Builder builder, List<FieldInfo> fieldInfos, Predicate<FieldInfo> isRequired) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -212,10 +175,7 @@ final class BuilderGenerator {
      * @return comma-separated argument string, or empty string if no fields
      */
     static String buildArgumentList(List<FieldInfo> fieldInfos) {
-        return fieldInfos.stream()
-                .map(FieldInfo::name)
-                .reduce((a, b) -> a + ", " + b)
-                .orElse("");
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -250,29 +210,8 @@ final class BuilderGenerator {
      * @param builderType      the {@link ClassName} for the builder (for nested class resolution)
      * @return complete JavaPoet {@link TypeSpec} for the builder class
      */
-    static TypeSpec createConstructorBuilder(List<FieldInfo> fieldInfos,
-                                             ClassName targetType,
-                                             String builderClassName,
-                                             ClassName builderType) {
-        List<FieldSpec> fields = createFields(fieldInfos);
-        MethodSpec constructor = createPrivateConstructor();
-        List<MethodSpec> setters = createSetters(fieldInfos, builderType);
-
-        MethodSpec.Builder buildMethod = MethodSpec.methodBuilder("build")
-                .addModifiers(Modifier.PUBLIC)
-                .returns(targetType);
-
-        addRequiredFieldValidation(buildMethod, fieldInfos, info -> !info.hasDefault());
-        buildMethod.addStatement("return new $T($L)", targetType, buildArgumentList(fieldInfos));
-
-        return TypeSpec.classBuilder(builderClassName)
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
-                .addFields(fields)
-                .addMethod(constructor)
-                .addMethods(setters)
-                .addMethod(buildMethod.build())
-                .addJavadoc("Builder for {@link $T} with named parameters.\n", targetType)
-                .build();
+    static TypeSpec createConstructorBuilder(List<FieldInfo> fieldInfos, ClassName targetType, String builderClassName, ClassName builderType) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -301,11 +240,7 @@ final class BuilderGenerator {
      * @return JavaPoet {@link MethodSpec} for the static factory method
      */
     static MethodSpec createBuilderFactoryMethod(String methodName, ClassName builderType) {
-        return MethodSpec.methodBuilder(methodName)
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                .returns(builderType)
-                .addStatement("return new $T()", builderType)
-                .build();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -320,6 +255,7 @@ final class BuilderGenerator {
      *                          (e.g., {@code "8080"}, {@code "Defaults.HOST"})
      */
     record FieldInfo(String name, TypeName type, String defaultExpression) {
+
         /**
          * Checks if this field has a default value.
          *
@@ -330,7 +266,7 @@ final class BuilderGenerator {
          * @return {@code true} if a default expression is present
          */
         boolean hasDefault() {
-            return defaultExpression != null;
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     }
 }
